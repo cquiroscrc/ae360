@@ -970,16 +970,6 @@
                     </div>
                 </div>
 
-
-                        <i class="fa fa-cog me-1"/>Configuración
-                    <button type="button" role="tab" class="o_fe_tab_btn"
-                            t-att-class="esPestanaActiva('comprobantes') ? 'o_fe_tab_btn--activa' : ''"
-                            t-att-disabled="state.interfazFeCatalogosBloqueada"
-                            t-on-click="() => this.activarPestana('comprobantes')">
-                        <i class="fa fa-files-o me-1"/>Comprobantes
-                    </button>
-                        <i class="fa fa-book me-1"/>Catálogos
-
                 <!-- ═══════════════════════════════ PESTAÑA: COMPROBANTES ══ -->
                 <div t-att-class="esPestanaActiva('comprobantes') ? '' : 'd-none'">
                     <nav class="o_fe_tabs_bar mb-3" role="tablist" aria-label="Subsecciones de comprobantes">
