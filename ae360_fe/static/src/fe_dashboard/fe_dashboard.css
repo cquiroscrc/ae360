@@ -1,0 +1,990 @@
+/* Dashboard FE — AE360: Pine / modo oscuro (evitar bg-light de Bootstrap que fuerza bandas blancas) */
+
+/* Tokens locales (mapeo desde Pine / --my-theme-*): un solo punto de ajuste dentro del panel FE */
+.o_web_client .o_action_manager .o_fe_dashboard {
+    --o-fe-dash-border: var(--tt-form-border, rgba(148, 163, 184, 0.28));
+    --o-fe-dash-border-emphasis: var(--tt-form-border, rgba(148, 163, 184, 0.4));
+    --o-fe-dash-border-strong: var(--tt-form-border, rgba(148, 163, 184, 0.35));
+    --o-fe-dash-border-soft: var(--tt-form-border, rgba(148, 163, 184, 0.22));
+    --o-fe-dash-border-muted: var(--tt-form-border, rgba(148, 163, 184, 0.25));
+    --o-fe-dash-border-faint: var(--tt-form-border, rgba(148, 163, 184, 0.2));
+    --o-fe-dash-border-card: var(--tt-form-border, rgba(148, 163, 184, 0.18));
+    --o-fe-dash-surface: var(--my-theme-surface-muted, #1e293b);
+    --o-fe-dash-surface-header: var(--my-theme-surface-muted, rgba(30, 41, 59, 0.92));
+    --o-fe-dash-text: var(--my-theme-text, #e2e8f0);
+    --o-fe-dash-text-strong: var(--my-theme-text, #f1f5f9);
+    --o-fe-dash-muted: var(--my-theme-muted, #94a3b8);
+    --o-fe-dash-primary: var(--my-theme-primary, #3b82f6);
+    --o-fe-dash-link: var(--my-theme-link, #60a5fa);
+    --o-fe-dash-bg: var(--my-theme-bg, #0f172a);
+    --o-fe-dash-list-header-bg: var(--my-theme-list-header-bg, var(--my-theme-surface-muted, #2b3040));
+    --o-fe-dash-list-header-text: var(--my-theme-list-header-text, var(--my-theme-text, #e8eaef));
+    --o-fe-dash-touch-min: 2.75rem; /* 44px — objetivos táctiles */
+}
+
+/* Rellena el alto del área de acción y deja el pie al final (no un “agujero” bajo el pie) */
+.o_web_client .o_action_manager:has(.o_fe_dashboard) {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0;
+}
+
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_content,
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_view_container,
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_view,
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_action {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-height: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard.o_fe_dashboard_columna {
+    flex: 1 1 auto;
+    min-height: min(100%, calc(100dvh - 10.5rem));
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cuerpo_flex {
+    min-height: 0;
+    padding-bottom: 0;
+}
+
+/* Contenido de pestañas con scroll: el pie queda fijo bajo la barra de pestañas (no «flota» entre cards) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pestanas_cuerpo {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Navegación interna (sustituye/ refuerza my_theme_subnav si no hay secciones) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_menu_modulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--o-fe-dash-border);
+    background: color-mix(in srgb, var(--o-fe-dash-surface) 90%, transparent);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_menu_etiqueta {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--o-fe-dash-muted);
+    flex: 0 0 auto;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_menu_lista {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.5rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pill {
+    font-size: 0.78rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--o-fe-dash-border-emphasis);
+    background: color-mix(in srgb, var(--o-fe-dash-bg) 40%, transparent);
+    color: var(--o-fe-dash-text) !important;
+    cursor: pointer;
+    line-height: 1.3;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pill:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pill:focus-visible {
+    border-color: var(--o-fe-dash-link);
+    color: var(--o-fe-dash-text-strong) !important;
+    outline: none;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pill_activo {
+    cursor: default;
+    font-weight: 600;
+    border-color: var(--o-fe-dash-primary);
+    background: color-mix(in srgb, var(--o-fe-dash-primary) 22%, transparent);
+    color: var(--o-fe-dash-text-strong) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard.o_fe_dashboard_raiz {
+    min-height: 400px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    /* Aire bajo el control panel (migas + título) y la barra de apps; evita título recortado */
+    padding-top: max(1.25rem, env(safe-area-inset-top, 0px)) !important;
+    padding-left: clamp(0.75rem, 2.5vw, 1.5rem) !important;
+    padding-right: clamp(0.75rem, 2.5vw, 1.5rem) !important;
+    padding-bottom: 1.5rem;
+    overflow-x: auto;
+    overflow-y: visible;
+}
+
+/* Contenedores del client action a veces recortan con overflow hidden (Pine) */
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_content,
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_action,
+.o_web_client .o_action_manager:has(.o_fe_dashboard) .o_view_controller {
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+}
+
+.o_web_client .o_action_manager .o_action:has(> .o_fe_dashboard),
+.o_web_client .o_action_manager .o_view:has(> .o_fe_dashboard) {
+    overflow: visible !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard,
+.o_web_client .o_content .o_fe_dashboard {
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+}
+
+/* Cabecera: una fila compacta; no participa en el estiramiento flex del dashboard */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera {
+    flex-shrink: 0;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100% !important;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-height: 0;
+    margin-bottom: 1.25rem !important;
+    margin-top: 0;
+    padding: 1.15rem 1.15rem 1.2rem !important;
+    position: relative;
+    z-index: 1;
+    border-radius: 0.5rem;
+    border: 1px solid var(--o-fe-dash-border-strong);
+    background-color: var(--o-fe-dash-surface-header) !important;
+    color: var(--o-fe-dash-text) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    overflow: visible !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_fila_superior {
+    display: flex !important;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem 1.25rem;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_fila_superior--compacta {
+    align-items: center;
+    min-height: 2.75rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_version {
+    margin-top: 0.2rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    color: var(--o-fe-dash-muted) !important;
+    opacity: 0.95;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_barra_herramientas {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 1 auto;
+    gap: 0.5rem;
+    margin-left: auto;
+    max-width: min(100%, 52rem);
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.1rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_barra_herramientas .o_fe_dashboard_selector_fecha {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 9.5rem;
+    max-width: 11rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_bloque_titulo {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Columna derecha: fecha (ancho fijo) + barra de botones en UNA fila (no forzar 16rem: apilaba botones) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-end;
+    flex: 0 1 auto;
+    width: auto;
+    max-width: min(100%, 52rem);
+    min-width: 0;
+    margin-left: auto;
+    gap: 0.65rem;
+    box-sizing: border-box;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera .o_fe_dashboard_grupo_fecha--derecha {
+    margin-left: 0;
+    width: 100%;
+    max-width: 14rem;
+    align-self: flex-end;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera .o_fe_dashboard_grupo_botones {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: flex-end;
+    width: max-content;
+    max-width: 100%;
+    gap: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--o-fe-dash-border-soft);
+    box-sizing: border-box;
+    /* Si el viewport es estrecho, scroll horizontal en lugar de apilar */
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 0.15rem;
+}
+
+/* Hueco fijo para «Instalador»: los otros dos botones no se desplazan si el usuario no es admin */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_slot_instalador {
+    flex: 0 0 auto;
+    min-width: 7.35rem;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: calc(1.5rem + 2px);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera .o_fe_dashboard_boton_barra {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_fila_superior {
+        flex-wrap: wrap;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera {
+        max-width: 100%;
+        width: 100%;
+        margin-left: 0;
+        margin-top: 0.35rem;
+        align-items: stretch;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera .o_fe_dashboard_grupo_fecha--derecha {
+        align-self: stretch;
+        max-width: none;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera .o_fe_dashboard_grupo_botones {
+        width: 100%;
+        max-width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap !important;
+        overflow-x: visible;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera .o_fe_dashboard_boton_barra {
+        white-space: normal;
+    }
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grupo_fecha {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    flex: 0 1 auto;
+    min-width: min(100%, 12.5rem);
+    max-width: 100%;
+    z-index: 2;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grupo_fecha--derecha {
+    align-items: flex-end;
+    text-align: right;
+    margin-left: auto;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grupo_botones {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_titulo {
+    color: var(--o-fe-dash-text-strong) !important;
+    font-size: 1.4rem !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    display: block !important;
+    padding: 0.1rem 0 0 0 !important;
+    margin: 0 0 0.45rem 0 !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_subtitulo {
+    color: var(--o-fe-dash-muted) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_fila_superior label,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_fila_superior input,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_columna_derecha_cabecera button {
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_etiqueta_fecha {
+    color: var(--o-fe-dash-text) !important;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.2;
+    display: block;
+}
+
+/* Input fecha: contraste fijo (tema oscuro) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_selector_fecha {
+    width: 100%;
+    max-width: 14rem !important;
+    min-height: 2.35rem !important;
+    min-width: 10.5rem;
+    color: #0f172a !important;
+    background-color: #f1f5f9 !important;
+    border: 1px solid #94a3b8 !important;
+    border-radius: 0.375rem !important;
+    color-scheme: light;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_selector_fecha::-webkit-calendar-picker-indicator {
+    opacity: 0.95;
+    cursor: pointer;
+}
+
+/* Botones de la barra: misma variante Bootstrap (Pine unifica contraste) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_boton_barra {
+    white-space: nowrap;
+}
+
+/* Botonera uniforme en todo el dashboard */
+.o_web_client .o_action_manager .o_fe_dashboard .btn-primary,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-secondary,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-outline-primary,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-outline-secondary {
+    background-color: var(--o-fe-dash-primary) !important;
+    border-color: var(--o-fe-dash-primary) !important;
+    color: #ffffff !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .btn-primary:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-secondary:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-outline-primary:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-outline-secondary:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-primary:focus-visible,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-secondary:focus-visible,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-outline-primary:focus-visible,
+.o_web_client .o_action_manager .o_fe_dashboard .btn-outline-secondary:focus-visible {
+    background-color: color-mix(in srgb, var(--o-fe-dash-primary) 82%, #000) !important;
+    border-color: color-mix(in srgb, var(--o-fe-dash-primary) 82%, #000) !important;
+    color: #ffffff !important;
+}
+
+/* Pie: versión bajo el área scrollable (dentro de main), sin solapar cards */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pie {
+    margin-top: 0 !important;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    clear: both;
+    padding-top: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-top: 1px solid var(--o-fe-dash-border-soft);
+    text-align: center;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--o-fe-dash-bg);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pie_texto {
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    color: var(--o-fe-dash-muted) !important;
+    opacity: 0.95;
+}
+
+/* Aire bajo la última fila de cards dentro del scroll (el pie ya no compite por el mismo flujo) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tab_catalogos {
+    padding-bottom: 0.5rem;
+}
+
+.o_fe_dashboard_cargando {
+    min-height: 160px;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .card {
+    transition: box-shadow 0.15s ease;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .card:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tarjeta_tabla {
+    overflow: visible !important;
+    max-width: 100%;
+}
+
+/* Sustituye bg-secondary-subtle + table-light: sin banda blanca en Pine oscuro */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_card_cabecera {
+    background-color: var(--o-fe-dash-list-header-bg) !important;
+    color: var(--o-fe-dash-list-header-text) !important;
+    border-bottom-color: var(--o-fe-dash-border-strong) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tabla_titulo,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tabla_ver_todos {
+    color: var(--o-fe-dash-list-header-text) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tabla_ver_todos:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tabla_ver_todos:focus {
+    color: var(--o-fe-dash-link) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+    background-color: var(--o-fe-dash-list-header-bg) !important;
+    color: var(--o-fe-dash-list-header-text) !important;
+    border-color: var(--o-fe-dash-border-muted) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tabla_comprobantes td,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tabla_comprobantes tbody td {
+    vertical-align: middle;
+    font-size: 0.875rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.3em 0.65em;
+}
+
+/* -----------------------------------------------------------------------
+   INPUTS Y SELECTS — alineados con variables Pine (--my-theme-input-*)
+   ----------------------------------------------------------------------- */
+.o_web_client .o_action_manager .o_fe_dashboard .form-control,
+.o_web_client .o_action_manager .o_fe_dashboard .form-select,
+.o_web_client .o_action_manager .o_fe_dashboard textarea.form-control {
+    background-color: var(--my-theme-input-bg, var(--o-fe-dash-surface, #1e293b)) !important;
+    color: var(--my-theme-input-text, var(--o-fe-dash-text, #e2e8f0)) !important;
+    border-color: var(--my-theme-input-border, var(--o-fe-dash-border, rgba(148, 163, 184, 0.35))) !important;
+    box-shadow: var(--tt-input-shadow, none) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .form-control::placeholder,
+.o_web_client .o_action_manager .o_fe_dashboard textarea.form-control::placeholder {
+    color: var(--my-theme-input-placeholder, var(--o-fe-dash-muted, #94a3b8)) !important;
+    opacity: 1 !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .form-control:focus,
+.o_web_client .o_action_manager .o_fe_dashboard .form-select:focus,
+.o_web_client .o_action_manager .o_fe_dashboard textarea.form-control:focus {
+    background-color: var(--my-theme-input-bg, var(--o-fe-dash-surface, #1e293b)) !important;
+    color: var(--my-theme-input-text, var(--o-fe-dash-text, #e2e8f0)) !important;
+    border-color: var(--my-theme-input-focus-border, var(--my-theme-primary, #3b82f6)) !important;
+    box-shadow: 0 0 0 0.18rem color-mix(in srgb, var(--my-theme-primary, #3b82f6) 28%, transparent) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .form-control:disabled,
+.o_web_client .o_action_manager .o_fe_dashboard .form-select:disabled,
+.o_web_client .o_action_manager .o_fe_dashboard .form-control[disabled],
+.o_web_client .o_action_manager .o_fe_dashboard .form-select[disabled] {
+    background-color: var(--my-theme-input-disabled-bg, var(--o-fe-dash-surface, #1e293b)) !important;
+    color: var(--my-theme-input-disabled-text, var(--o-fe-dash-muted, #64748b)) !important;
+    opacity: 1 !important;
+    cursor: not-allowed;
+}
+
+.o_fe_dashboard .form-label {
+    color: var(--o-fe-dash-text) !important;
+    font-weight: 500;
+}
+
+.o_fe_dashboard .form-check-label {
+    color: var(--o-fe-dash-text) !important;
+}
+
+.o_fe_dashboard .form-text {
+    color: var(--o-fe-dash-muted) !important;
+}
+
+/* -----------------------------------------------------------------------
+   KPI CARDS — superficie + acento superior discreto (evita franja lateral gruesa)
+   ----------------------------------------------------------------------- */
+.o_fe_kpi_card {
+    border: 1px solid var(--o-fe-dash-border) !important;
+    border-top: 1px solid color-mix(in srgb, var(--kpi-color, #64748b) 55%, var(--o-fe-dash-border)) !important;
+    background: var(--o-fe-dash-surface) !important;
+    border-radius: 0.5rem !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.o_fe_kpi_card:hover {
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45) !important;
+}
+
+.o_fe_kpi_enviadas    { --kpi-color: #64748b; }
+.o_fe_kpi_aceptadas   { --kpi-color: #22c55e; }
+.o_fe_kpi_contingencia { --kpi-color: #f59e0b; }
+.o_fe_kpi_rechazadas  { --kpi-color: #ef4444; }
+.o_fe_kpi_procesando  { --kpi-color: #38bdf8; }
+.o_fe_kpi_tasa        { --kpi-color: #a78bfa; }
+
+.o_fe_kpi_card .o_fe_kpi_numero {
+    color: var(--kpi-color) !important;
+    font-size: 1.75rem !important;
+    font-weight: 700 !important;
+    line-height: 1.1;
+}
+
+.o_fe_kpi_card .card-body {
+    padding: 0.85rem 1rem !important;
+}
+
+.o_fe_kpi_card .card-body .text-muted {
+    color: var(--o-fe-dash-muted) !important;
+    font-size: 0.72rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+
+.o_fe_kpi_card small.text-muted {
+    font-size: 0.7rem !important;
+    color: var(--o-fe-dash-muted) !important;
+}
+
+/* -----------------------------------------------------------------------
+   CABECERA — acento primario en borde superior
+   ----------------------------------------------------------------------- */
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tarjeta_panel_config .card-body {
+    padding-top: 1.1rem;
+}
+
+/* URLs y textos largos: no estirar a todo el ancho del viewport */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_input_url {
+    max-width: min(100%, 42rem);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_select_ambiente {
+    max-width: min(100%, 22rem);
+}
+
+/* -----------------------------------------------------------------------
+   BARRA DE PESTAÑAS PRINCIPAL
+   ----------------------------------------------------------------------- */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tabs_bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    border-bottom: 2px solid var(--o-fe-dash-border-muted);
+    padding-bottom: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tab_btn {
+    padding: 0.55rem 1.1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--o-fe-dash-muted);
+    cursor: pointer;
+    margin-bottom: -2px;
+    border-radius: 0.375rem 0.375rem 0 0;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    white-space: nowrap;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tab_btn:hover {
+    color: var(--o-fe-dash-text);
+    background: color-mix(in srgb, var(--o-fe-dash-primary) 8%, transparent);
+    border-bottom-color: var(--o-fe-dash-muted);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tab_btn--activa {
+    color: var(--o-fe-dash-text-strong) !important;
+    border-bottom-color: var(--o-fe-dash-primary) !important;
+    background: color-mix(in srgb, var(--o-fe-dash-primary) 10%, transparent) !important;
+    font-weight: 600;
+}
+
+/* Títulos de sub-sección dentro de la pestaña Panel */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_seccion_titulo {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--o-fe-dash-muted) !important;
+    border-bottom: 1px solid var(--o-fe-dash-border-faint);
+    padding-bottom: 0.4rem;
+}
+
+/* -----------------------------------------------------------------------
+   CABECERA — acento superior + tipografía
+   ----------------------------------------------------------------------- */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera {
+    border-top: 3px solid var(--o-fe-dash-primary) !important;
+    border-top-left-radius: 0.5rem !important;
+    border-top-right-radius: 0.5rem !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_titulo {
+    font-size: 1.55rem !important;
+    letter-spacing: -0.02em !important;
+}
+
+/* -----------------------------------------------------------------------
+   TARJETAS DE ACCESO RÁPIDO — superficie oscura, sombra y hover azul
+   ----------------------------------------------------------------------- */
+.o_web_client .o_action_manager .o_fe_dashboard .card {
+    background: var(--o-fe-dash-surface) !important;
+    border: 1px solid var(--o-fe-dash-border-card) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .card:hover {
+    border-color: var(--o-fe-dash-primary) !important;
+    box-shadow: 0 3px 12px rgba(59, 130, 246, 0.18) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .card-title {
+    color: var(--o-fe-dash-text-strong) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .card-title .fa {
+    color: var(--o-fe-dash-link);
+    margin-right: 0.4rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .card-text.text-muted {
+    color: var(--o-fe-dash-muted) !important;
+}
+
+/* Encabezados de sección intermedios */
+.o_web_client .o_action_manager .o_fe_dashboard h5.text-muted {
+    color: var(--o-fe-dash-text) !important;
+    font-size: 0.8rem !important;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.75;
+}
+
+/* -----------------------------------------------------------------------
+   PANEL DE CONFIGURACIÓN — fondo diferenciado y pestañas
+   ----------------------------------------------------------------------- */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tarjeta_panel_config {
+    background: var(--o-fe-dash-surface) !important;
+    border: 1px solid var(--o-fe-dash-border-soft) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tarjeta_panel_config .card-body {
+    background: color-mix(in srgb, var(--o-fe-dash-bg) 40%, transparent);
+    border-radius: 0 0 0.5rem 0.5rem;
+}
+
+/* Separadores dentro del panel */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tarjeta_panel_config .border-top {
+    border-top-color: var(--o-fe-dash-border-soft) !important;
+}
+
+/* -----------------------------------------------------------------------
+   BOTONES OUTLINE-SECONDARY — unificados con el resto de botones
+   ----------------------------------------------------------------------- */
+
+/* Checkbox switch: color de track cuando está activo */
+.o_web_client .o_action_manager .o_fe_dashboard .form-check-input:checked {
+    background-color: var(--o-fe-dash-primary) !important;
+    border-color: var(--o-fe-dash-primary) !important;
+}
+
+/* Tarjetas de acceso compactas (texto largo solo en tooltip / icono ayuda) */
+.o_web_client .o_action_manager .o_fe_dashboard .row:has(> .col .o_fe_tarjeta_acceso) {
+    align-items: flex-start;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tarjeta_acceso {
+    height: auto;
+}
+
+/* Evita que el body flex crezca y rellene alto cuando la columna se estira (Bootstrap card-body flex: 1 1 auto) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tarjeta_acceso .card-body {
+    flex: 0 0 auto;
+    min-height: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tarjeta_hint {
+    cursor: help;
+    font-size: 0.82rem;
+    opacity: 0.85;
+    line-height: 1;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tarjeta_hint:hover,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tarjeta_hint:focus-visible {
+    opacity: 1;
+    color: var(--o-fe-dash-link) !important;
+}
+
+/* —— Formularios panel: rejilla responsive (no inputs a todo el ancho) —— */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 0.75rem 1rem;
+    align-items: start;
+    width: 100%;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--conexion {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo {
+    min-width: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--numero {
+    max-width: 12rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--codigo_xml {
+    max-width: 11rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ciiu {
+    grid-column: 1 / -1;
+}
+
+/* Bloques de sección en formularios del panel (Emisor, Consecutivos, etc.) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_seccion_form {
+    margin-top: 1rem;
+    padding: 1rem 1.1rem 1.05rem;
+    border: 1px solid var(--o-fe-dash-border-soft);
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--o-fe-dash-bg) 55%, var(--o-fe-dash-surface));
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_seccion_form:first-child {
+    margin-top: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_seccion_titulo {
+    margin: 0 0 0.75rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--o-fe-dash-border-soft);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--o-fe-dash-text-muted, #6c757d);
+}
+
+@media (min-width: 768px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ciiu {
+        grid-column: span 2;
+        max-width: min(100%, 40rem);
+    }
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--check {
+    grid-column: 1 / -1;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo .form-control,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo .form-select {
+    width: 100%;
+    max-width: 100%;
+}
+
+/* Catálogos globales admin: rejilla en columnas (no inputs de ancho completo) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    align-items: start;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_titulo {
+    grid-column: 1 / -1;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo {
+    grid-column: span 12;
+    margin-bottom: 0;
+}
+
+@media (min-width: 992px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo {
+        grid-column: span 6;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ancho {
+        grid-column: span 12;
+    }
+}
+
+/* Many2one emisor (CIIU / ubicación): alinear con densidad del grid */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_m2o {
+    min-width: 0;
+    width: 100%;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_m2o .o_many2one {
+    width: 100%;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_m2o .o_field_many2one_selection {
+    width: 100%;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_m2o .o_input,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_m2o input {
+    background-color: var(--my-theme-input-bg, var(--o-fe-dash-surface, #1e293b)) !important;
+    color: var(--my-theme-input-text, var(--o-fe-dash-text, #e2e8f0)) !important;
+    border-color: var(--my-theme-input-border, var(--o-fe-dash-border, rgba(148, 163, 184, 0.35))) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_m2o .o-autocomplete--dropdown-menu {
+    max-width: min(100vw - 2rem, 36rem);
+}
+
+/* -----------------------------------------------------------------------
+   FOCO VISIBLE (teclado) y objetivos táctiles ≥44px en viewport estrecho / puntero grueso
+   ----------------------------------------------------------------------- */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_tab_btn:focus-visible {
+    outline: 2px solid var(--o-fe-dash-primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 767.98px), (pointer: coarse) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_pill {
+        min-height: var(--o-fe-dash-touch-min);
+        padding: 0.5rem 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_tab_btn {
+        min-height: var(--o-fe-dash-touch-min);
+        padding-left: 1rem;
+        padding-right: 1rem;
+        box-sizing: border-box;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_boton_barra {
+        min-height: var(--o-fe-dash-touch-min);
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+        box-sizing: border-box;
+    }
+}
+
+/* Alerta catálogos bloqueados: jerarquía + acción (skills: layout density, flows) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_alerta_catalogos {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_alerta_catalogos {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+}
+
+/* Visor HTML WAF (prueba de conexión Hacienda) */
+.o_web_client .o_fe_waf_html_modal {
+    z-index: 1060;
+}
+
+.o_web_client .o_fe_waf_html_modal .modal-backdrop {
+    z-index: 1055;
+}
+
+.o_web_client .o_fe_waf_html_iframe {
+    min-height: 360px;
+    height: min(52vh, 520px);
+    background: #fff;
+    color: #111;
+}
+
+.o_web_client .o_fe_prueba_conexion_modal {
+    z-index: 1055;
+}
+
+.o_web_client .o_fe_prueba_conexion_modal .modal-backdrop {
+    z-index: 1050;
+}
+
+.o_web_client .o_fe_prueba_conexion_resumen dt {
+    color: var(--o-fe-dash-muted, #94a3b8);
+    font-weight: 500;
+}
+
+.o_web_client .o_fe_prueba_conexion_tabla thead th {
+    background: var(--o-fe-dash-list-header-bg, #2b3040);
+    color: var(--o-fe-dash-list-header-text, #e8eaef);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.o_web_client .o_fe_waf_html_pre {
+    max-height: min(52vh, 520px);
+    overflow: auto;
+    font-size: 0.75rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: var(--o-fe-dash-surface, #1e293b);
+    color: var(--o-fe-dash-text, #e2e8f0);
+}

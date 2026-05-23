@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_emparejar_productos_cliente" model="ir.actions.client">
+            <field name="name">Emparejar productos</field>
+            <field name="tag">ae360_emparejar_productos</field>
+            <field name="target">current</field>
+        </record>
+    </data>
+</odoo>

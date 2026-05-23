@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ae360.SincronizacionProgreso">
+        <div class="o_action ae360_sincronizacion_progreso p-4">
+            <div class="container">
+                <h3 class="mb-3"><t t-esc="tituloPantalla"/></h3>
+
+                <div t-if="state.fase === 'preparando'" class="alert alert-info">
+                    <i class="fa fa-spinner fa-spin me-2" title="Cargando"/>
+                    <t t-esc="textoPreparando"/>
+                </div>
+
+                <div t-if="state.fase === 'error'" class="alert alert-danger">
+                    <t t-esc="state.mensajeError"/>
+                </div>
+
+                <div t-if="state.fase !== 'preparando' and state.fase !== 'error'" class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small">
+                            <t t-esc="state.procesados"/> / <t t-esc="state.total"/> <t t-esc="textoArchivos"/>
+                        </span>
+                        <span class="small fw-bold"><t t-esc="state.porcentaje"/> %</span>
+                    </div>
+                    <div class="progress" style="height: 28px;">
+                        <div
+                            class="progress-bar progress-bar-striped"
+                            role="progressbar"
+                            t-att-aria-valuenow="state.porcentaje"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            t-att-style="'width: ' + state.porcentaje + '%'"
+                        >
+                            <span class="px-2" t-if="state.archivoActual">
+                                <t t-esc="state.archivoActual"/>
+                            </span>
+                        </div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0" t-if="state.archivoActual">
+                        <t t-esc="textoUltimo"/>: <t t-esc="state.archivoActual"/>
+                    </p>
+                </div>
+
+                <div t-if="state.ultimasImagenes.length" class="mb-3">
+                    <p class="small text-muted mb-2"><t t-esc="textoUltimasMiniaturas"/></p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <t t-foreach="state.ultimasImagenes" t-as="item" t-key="item_index">
+                            <div class="border rounded p-1 text-center bg-light" style="width: 108px;">
+                                <img
+                                    class="img-fluid rounded mb-1"
+                                    style="max-height: 88px; object-fit: contain;"
+                                    t-att-src="miniaturaSrc(item)"
+                                    t-att-alt="etiquetaMiniatura(item)"
+                                />
+                                <div
+                                    class="small text-truncate text-muted"
+                                    t-att-title="etiquetaMiniatura(item)"
+                                >
+                                    <t t-esc="etiquetaMiniatura(item)"/>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <div t-if="state.fase === 'ejecutando' || state.fase === 'pausado'" class="d-flex flex-wrap gap-2 mb-3">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        t-att-disabled="state.fase === 'pausado'"
+                        t-on-click="onPausar"
+                    >
+                        <i class="fa fa-pause me-1"/> <t t-esc="textoPausar"/>
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        t-att-disabled="state.fase !== 'pausado'"
+                        t-on-click="onContinuar"
+                    >
+                        <i class="fa fa-play me-1"/> <t t-esc="textoContinuar"/>
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-danger"
+                        t-on-click="onDetener"
+                    >
+                        <i class="fa fa-stop me-1"/> <t t-esc="textoDetener"/>
+                    </button>
+                </div>
+
+                <div t-if="state.fase === 'completado' || state.fase === 'cancelado'" class="alert" t-att-class="state.fase === 'completado' ? 'alert-success' : 'alert-warning'">
+                    <p class="mb-1">
+                        <strong t-if="state.fase === 'completado'"><t t-esc="textoFinOk"/></strong>
+                        <strong t-if="state.fase === 'cancelado'"><t t-esc="textoFinCancel"/></strong>
+                    </p>
+                    <p class="mb-0 small">
+                        <t t-esc="textoCreados"/>: <t t-esc="state.creados"/> —
+                        <t t-esc="textoActualizados"/>: <t t-esc="state.actualizados"/> —
+                        <t t-esc="textoOmitidos"/>: <t t-esc="state.omitidos"/>
+                    </p>
+                </div>
+
+                <div class="mt-2">
+                    <button type="button" class="btn btn-link p-0" t-on-click="onIrCatalogo">
+                        <i class="fa fa-external-link me-1"/>
+                        <t t-esc="textoIrCatalogo"/>
+                    </button>
+                    <p class="small text-muted mb-0 mt-1">
+                        <t t-esc="textoAyudaCatalogo"/>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

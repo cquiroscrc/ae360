@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================================================ -->
+    <!-- Kanban (vista por defecto — miniaturas en vivo)               -->
+    <!-- ============================================================ -->
+
+    <record id="view_imagen_catalogo_kanban" model="ir.ui.view">
+        <field name="name">ae360.imagen.catalogo.kanban</field>
+        <field name="model">ae360.imagen.catalogo</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="id"/>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside>
+                            <field
+                                name="image_128"
+                                widget="image"
+                                options="{'img_class': 'w-100 object-fit-contain'}"
+                                invisible="not image_128"
+                            />
+                        </aside>
+                        <main>
+                            <field name="clave_canonica" bold="1"/>
+                            <field name="nombre_archivo"/>
+                            <field name="cantidad_productos" string="Productos"/>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- Lista                                                         -->
+    <!-- ============================================================ -->
+
+    <record id="view_imagen_catalogo_list" model="ir.ui.view">
+        <field name="name">ae360.imagen.catalogo.list</field>
+        <field name="model">ae360.imagen.catalogo</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="image_128" widget="image" string=" " options="{'size': [64, 64]}"/>
+                <field name="clave_canonica"/>
+                <field name="nombre_archivo"/>
+                <field name="ruta_relativa_origen" optional="hide"/>
+                <field name="file_hash" optional="hide"/>
+                <field name="cantidad_productos"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- Formulario                                                    -->
+    <!-- ============================================================ -->
+
+    <record id="view_imagen_catalogo_form" model="ir.ui.view">
+        <field name="name">ae360.imagen.catalogo.form</field>
+        <field name="model">ae360.imagen.catalogo</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="clave_canonica"/>
+                        <h1>
+                            <field name="clave_canonica" placeholder="Ej. 101M 325 429"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Origen">
+                            <field name="nombre_archivo"/>
+                            <field name="ruta_relativa_origen"/>
+                        </group>
+                        <group string="Trazabilidad">
+                            <field name="file_hash"/>
+                            <field name="cantidad_productos"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- Búsqueda                                                      -->
+    <!-- ============================================================ -->
+
+    <record id="view_imagen_catalogo_search" model="ir.ui.view">
+        <field name="name">ae360.imagen.catalogo.search</field>
+        <field name="model">ae360.imagen.catalogo</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="clave_canonica"/>
+                <field name="nombre_archivo"/>
+                <field name="ruta_relativa_origen"/>
+                <field name="file_hash"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- Acción y menú (bajo Ajustes > AE360)                          -->
+    <!-- ============================================================ -->
+
+    <record id="action_imagen_catalogo" model="ir.actions.act_window">
+        <field name="name">Catálogo de imágenes</field>
+        <field name="res_model">ae360.imagen.catalogo</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_imagen_catalogo_root"
+        name="Administrador de Imágenes"
+        parent="ae360.menu_ae360_config_root"
+        sequence="30"
+        groups="stock.group_stock_manager"
+    />
+    <menuitem
+        id="menu_cargar_imagenes_arastre"
+        name="Cargar con arrastre"
+        parent="menu_imagen_catalogo_root"
+        action="action_cargar_imagenes_arastre"
+        sequence="1"
+    />
+    <menuitem
+        id="menu_imagen_catalogo"
+        name="Catálogo de imágenes"
+        parent="menu_imagen_catalogo_root"
+        action="action_imagen_catalogo"
+        sequence="10"
+    />
+    <menuitem
+        id="menu_importar_imagenes"
+        name="Cargador de imágenes"
+        parent="menu_imagen_catalogo_root"
+        action="action_wizard_importar_imagenes"
+        sequence="5"
+    />
+    <menuitem
+        id="menu_emparejar_productos"
+        name="Emparejar productos"
+        parent="menu_imagen_catalogo_root"
+        action="action_emparejar_productos_cliente"
+        sequence="8"
+    />
+
+</odoo>

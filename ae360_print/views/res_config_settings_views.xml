@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form_ae360_print" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.ae360.print</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="ae360.res_config_settings_view_form_ae360"/>
+        <field name="priority" eval="44"/>
+        <field name="arch" type="xml">
+            <!-- Insertar dentro del app AE360 existente (ae360_ajustes), no como app independiente -->
+            <xpath expr="//app[@name='ae360_ajustes']" position="inside">
+                    <block title="Impresoras" name="ae360_impresion_impresoras">
+                        <setting
+                            string="Impresoras AE360"
+                            help="Cada impresora se configura por compañía y propósito (facturas o etiquetas). Conexión TCP directa, sin app cliente."
+                        >
+                            <button
+                                name="action_ae360_abrir_impresoras"
+                                type="object"
+                                string="Gestionar impresoras"
+                                class="btn-link"
+                            />
+                        </setting>
+                        <setting
+                            string="Nombre de fantasía en ticket y etiqueta"
+                            help="Ej. Los Paticas. El nombre fiscal y el Tax ID salen de la ficha de la compañía; aquí va el nombre comercial que ve el cliente."
+                        >
+                            <field name="ae360_nombre_comercial_ticket" placeholder="Ej: Los Paticas"/>
+                        </setting>
+                        <setting
+                            string="Razón social en ticket (sustituye el bloque automático)"
+                            help="Si lo rellena, se imprime solo este texto bajo el nombre de fantasía. Vacío = nombre de la compañía + Tax ID (NIT) de la ficha de compañía."
+                        >
+                            <field name="ae360_ticket_razon_social" placeholder="Ej: Tai costa S.A 3-101-090358-37"/>
+                        </setting>
+                        <setting string="Texto legal del ticket (pie)" help="Enter = nueva línea. **texto** = negrita. Se imprime antes del bloque FE y del agradecimiento.">
+                            <field name="ae360_ticket_texto_legal" placeholder="Ej: Emitida conforme…&#10;**Resolución DGT-…**"/>
+                        </setting>
+                        <setting string="Ancho papel ticket (58 / 80 mm)" help="Ajusta columnas del ticket térmico y el ancho del PDF previo.">
+                            <field name="ae360_ticket_ancho_papel"/>
+                        </setting>
+                    </block>
+                    <block title="Etiqueta Zebra (ZPL)" name="ae360_impresion_etiquetas">
+                        <setting
+                            string="Simbología del código de barras"
+                            help="Code 128 admite cualquier alfanumérico. EAN-13 requiere 13 dígitos válidos. QR codifica cualquier texto."
+                        >
+                            <field name="ae360_etiqueta_simbologia"/>
+                        </setting>
+                        <setting string="Dato a codificar">
+                            <field name="ae360_etiqueta_dato_origen"/>
+                        </setting>
+                        <setting string="Tamaño de etiqueta">
+                            <div class="content-group">
+                                <div class="row mt16">
+                                    <label for="ae360_etiqueta_ancho_mm" class="col-lg-4 o_light_label" string="Ancho (mm)"/>
+                                    <field name="ae360_etiqueta_ancho_mm"/>
+                                </div>
+                                <div class="row mt16">
+                                    <label for="ae360_etiqueta_alto_mm" class="col-lg-4 o_light_label" string="Alto (mm)"/>
+                                    <field name="ae360_etiqueta_alto_mm"/>
+                                </div>
+                                <div class="row mt16">
+                                    <label for="ae360_etiqueta_dpi" class="col-lg-4 o_light_label" string="Resolución"/>
+                                    <field name="ae360_etiqueta_dpi"/>
+                                </div>
+                                <div class="row mt16">
+                                    <label for="ae360_etiqueta_alto_barcode_dots" class="col-lg-4 o_light_label" string="Alto del barcode (dots)"/>
+                                    <field name="ae360_etiqueta_alto_barcode_dots"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Print Client (estaciones Windows)" name="ae360_print_client_config">
+                        <setting string="Configuración del servidor de impresión">
+                            <div class="content-group">
+                                <div class="row mt16">
+                                    <label for="ae360_print_ws_port" class="col-lg-4 o_light_label" string="Puerto WebSocket"/>
+                                    <field name="ae360_print_ws_port"/>
+                                </div>
+                                <div class="row mt16">
+                                    <label for="ae360_print_polling_interval" class="col-lg-4 o_light_label" string="Intervalo polling (seg)"/>
+                                    <field name="ae360_print_polling_interval"/>
+                                </div>
+                                <div class="row mt16">
+                                    <label for="ae360_print_auto_register" class="col-lg-4 o_light_label" string="Auto-registro"/>
+                                    <field name="ae360_print_auto_register"/>
+                                </div>
+                                <div class="row mt16">
+                                    <label for="ae360_print_job_retention_days" class="col-lg-4 o_light_label" string="Retención trabajos (días)"/>
+                                    <field name="ae360_print_job_retention_days"/>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting
+                            string="Clientes registrados"
+                            help="Estaciones de impresión conectadas a Odoo."
+                        >
+                            <button
+                                name="action_ae360_abrir_print_clients"
+                                type="object"
+                                string="Gestionar clientes"
+                                class="btn-link"
+                            />
+                        </setting>
+                        <setting
+                            string="Cliente Windows"
+                            help="Compila y descarga AE360PrintClient.exe en el servidor (requiere dotnet)."
+                        >
+                            <button
+                                name="action_ae360_abrir_compilacion_cliente"
+                                type="object"
+                                string="Compilar o descargar cliente"
+                                class="btn-link"
+                            />
+                        </setting>
+                    </block>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

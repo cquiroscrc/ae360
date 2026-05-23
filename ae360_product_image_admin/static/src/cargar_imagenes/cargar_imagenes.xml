@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ae360.CargarImagenesArastre">
+        <div class="o_action o_ae360_cargar_imagenes p-3">
+            <div class="o_container w-100">
+                <div class="row g-3 mb-2">
+                    <div class="col-12 col-md-6">
+                        <label class="o_form_label d-block" for="ae360_carpeta_carga">
+                            Carpeta (un carácter, como en el NAS: 0–9, etc.)
+                        </label>
+                        <select
+                            class="o_input form-select w-auto"
+                            id="ae360_carpeta_carga"
+                            t-model="state.carpeta">
+                            <t t-foreach="state.carpetaOpciones" t-as="dig" t-key="dig">
+                                <option t-att-value="dig" t-esc="dig" />
+                            </t>
+                        </select>
+                    </div>
+                </div>
+                <p class="text-muted small mb-3">
+                    Suelte aquí las imágenes o haga clic para elegirlas. La carpeta
+                    de un carácter y el nombre del archivo forman la clave (sin espacio
+                    entre ambos); el texto se normaliza igual que la referencia interna
+                    del artículo en product_search_mask (acentos, mayúsculas, espacios).
+                </p>
+                <div
+                    class="o_ae360_zona_soltar p-4 rounded-3 text-center"
+                    t-att-class="state.activa ? 'border border-primary border-2 bg-100' : 'border border-secondary border-dashed bg-100 o_cursor_pointer cursor-pointer user-select-none'"
+                    t-on-dragover="(ev) => this.onSobreArrastrar(ev)"
+                    t-on-dragleave="(ev) => this.onDejarZona(ev)"
+                    t-on-drop="(ev) => this.onSoltar(ev)"
+                    t-on-click="(ev) => this.onClickZona(ev)">
+                    <i class="fa fa-cloud-upload fa-2x d-block text-muted mb-2"/>
+                    <p class="mb-1 h5" t-esc="tituloZona"/>
+                    <p class="small text-muted">
+                        Puede seleccionar varias imágenes a la vez. También puede usar
+                        <a href="#" t-on-click.prevent="() => this.abrirZip()">importación por ZIP</a>
+                        (por ejemplo, si trae toda la jerarquía de carpetas).
+                    </p>
+                </div>
+                <input
+                    type="file"
+                    t-ref="archivo"
+                    t-att-accept="extensionesAceptar"
+                    multiple="multiple"
+                    class="d-none"
+                    t-on-change="(ev) => this.onElegirArchivo(ev)"/>
+                <t t-if="state.archivos.length > 0">
+                    <h6 class="mt-3" t-esc="tituloLista"/>
+                    <ul class="list-group my-2">
+                        <t t-foreach="state.archivos" t-as="a" t-key="a.orden">
+                            <li class="list-group-item d-flex align-items-center justify-content-between">
+                                <span t-esc="a.nombre"/>
+                                <span class="text-muted small" t-esc="a.pesoTexto"/>
+                                <button
+                                    class="btn btn-sm btn-link text-danger"
+                                    type="button"
+                                    t-on-click="() => this.quitarArchivo(a.orden)">
+                                    Quitar
+                                </button>
+                            </li>
+                        </t>
+                    </ul>
+                </t>
+                <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+                    <button
+                        class="btn btn-primary"
+                        type="button"
+                        t-att-disabled="state.deSubiendo or state.archivos.length === 0"
+                        t-on-click="() => this.subir()">
+                        <i class="fa fa-upload me-1" t-if="!state.deSubiendo"/>
+                        <i class="fa fa-spinner fa-spin me-1" t-if="state.deSubiendo"/>
+                        Subir al catálogo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

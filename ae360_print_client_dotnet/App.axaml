@@ -1,0 +1,47 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AE360PrintClient.App"
+             RequestedThemeVariant="Light">
+
+    <Application.Resources>
+        <!-- Tipografía al estilo cuadros de diálogo de Windows (sin Inter) -->
+        <FontFamily x:Key="FuenteWindowsUi">Segoe UI, Segoe UI Variable, Tahoma, Microsoft Sans Serif, sans-serif</FontFamily>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <!-- Pestañas tipo cuadro de diálogo clásico (Win32): tira superior + contenido enmarcado -->
+        <Style Selector="TabControl.PestanasEstiloWindows">
+            <Setter Property="Background" Value="#F0F0F0"/>
+        </Style>
+        <Style Selector="TabControl.PestanasEstiloWindows TabStrip">
+            <Setter Property="Background" Value="#F0F0F0"/>
+            <!-- Tira de pestañas más baja, cercana a Win32 / cuadro de diálogo clásico -->
+            <Setter Property="MinHeight" Value="22"/>
+            <Setter Property="Padding" Value="4,0,4,0"/>
+        </Style>
+        <Style Selector="TabControl.PestanasEstiloWindows TabItem">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="22"/>
+            <Setter Property="Padding" Value="9,1,9,2"/>
+            <Setter Property="Margin" Value="1,0,-1,-1"/>
+            <Setter Property="BorderBrush" Value="#7A7A7A"/>
+            <Setter Property="BorderThickness" Value="1,1,1,0"/>
+            <Setter Property="Background" Value="#E8E8E8"/>
+            <Setter Property="Foreground" Value="#000000"/>
+        </Style>
+        <Style Selector="TabControl.PestanasEstiloWindows TabItem:selected">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#7A7A7A"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="1,0,-1,-1"/>
+            <Setter Property="ZIndex" Value="1"/>
+        </Style>
+        <Style Selector="TabControl.PestanasEstiloWindows TabItem:pointerover">
+            <Setter Property="Background" Value="#F0F0F0"/>
+        </Style>
+        <Style Selector="TabControl.PestanasEstiloWindows TabItem:selected:pointerover">
+            <Setter Property="Background" Value="White"/>
+        </Style>
+    </Application.Styles>
+</Application>

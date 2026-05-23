@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menú de Recepción bajo el root del addon core -->
+    <menuitem
+        id="menu_fe_recepcion"
+        name="Recepción"
+        parent="ae360_fe.menu_fe_root"
+        action="action_fe_reception"
+        sequence="40"
+    />
+    <menuitem
+        id="menu_fe_recepcion_subir"
+        name="Subir XML manualmente"
+        parent="ae360_fe.menu_fe_root"
+        action="action_fe_upload_xml"
+        sequence="41"
+    />
+
+    <!-- Misma acción desde la aplicación AE360 FE (barra superior de la app) -->
+    <menuitem
+        id="menu_ae360_fe_nav_recepcion"
+        name="Recepción"
+        parent="ae360_fe.menu_ae360_fe_app_raiz"
+        action="action_fe_reception"
+        sequence="40"
+    />
+    <menuitem
+        id="menu_ae360_fe_nav_subir_xml"
+        name="Subir XML (manual)"
+        parent="ae360_fe.menu_ae360_fe_app_raiz"
+        action="action_fe_upload_xml"
+        sequence="41"
+    />
+</odoo>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="impresora_facturas_default" model="ae360.impresora">
+        <field name="name">Epson facturas</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="proposito">facturas</field>
+        <field name="tipo">escpos_red</field>
+        <field name="ip">172.16.12.87</field>
+        <field name="puerto">9100</field>
+        <field name="timeout">15</field>
+        <field name="por_defecto">True</field>
+        <field name="activa">True</field>
+    </record>
+
+    <record id="impresora_etiquetas_default" model="ae360.impresora">
+        <field name="name">Zebra etiquetas</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="proposito">etiquetas</field>
+        <field name="tipo">zpl_red</field>
+        <field name="ip">172.16.12.126</field>
+        <field name="puerto">9100</field>
+        <field name="timeout">15</field>
+        <field name="por_defecto">True</field>
+        <field name="activa">True</field>
+    </record>
+
+</odoo>

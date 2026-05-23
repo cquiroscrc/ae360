@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form_image_admin" model="ir.ui.view">
+        <field name="name">res.config.settings.form.image.admin</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="ae360.res_config_settings_view_form_ae360"/>
+        <field name="priority" eval="46"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='ae360_ajustes']" position="inside">
+                <block title="Imágenes" name="imagen_origen_block">
+                    <setting
+                        string="Ruta de origen"
+                        help="Ruta local donde está montada la carpeta CIFS/SMB con las imágenes."
+                    >
+                        <field name="ae360_imagen_ruta_origen" placeholder="/mnt/subida_cat"/>
+                    </setting>
+                    <setting
+                        string="Sufijos comerciales"
+                        help="Lista separada por comas de sufijos que se ignoran al buscar la imagen (fallback)."
+                    >
+                        <field name="ae360_imagen_sufijos_comerciales" placeholder="EU,GR,TW,ZL,JP"/>
+                    </setting>
+                </block>
+                <block title="Imágenes — sincronización" name="imagen_sync_block">
+                    <setting
+                        string="Sincronización nocturna"
+                        help="Activa un cron diario que sincroniza imágenes desde la ruta configurada."
+                    >
+                        <field name="ae360_imagen_cron_activo"/>
+                    </setting>
+                    <setting
+                        string="Emparejar tras sincronizar"
+                        help="Cuando la sincronización crea o actualiza archivos en el catálogo, asigna automáticamente la imagen a los productos cuyo código coincide (referencia interna)."
+                    >
+                        <field name="ae360_imagen_emparejar_tras_sincronizacion"/>
+                    </setting>
+                    <setting string="Acciones manuales">
+                        <div class="d-flex gap-2">
+                            <button
+                                name="action_sincronizar_imagenes_ahora"
+                                type="object"
+                                string="Sincronizar ahora"
+                                class="btn-primary"
+                                icon="fa-refresh"
+                            />
+                            <button
+                                name="action_emparejar_imagenes_productos"
+                                type="object"
+                                string="Emparejar productos"
+                                class="btn-secondary"
+                                icon="fa-link"
+                            />
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

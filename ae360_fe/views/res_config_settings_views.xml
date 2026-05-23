@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Obsoleto: la configuración FE no se declara aquí (migración 19.0.1.0.52 limpia datos antiguos). -->
+</odoo>

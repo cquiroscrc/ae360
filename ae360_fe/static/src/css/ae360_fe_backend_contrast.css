@@ -1,0 +1,34 @@
+/* AE360 FE — contraste en menús del panel de control (Filtros / Agrupar por / Favoritos) en tema oscuro */
+
+.o_web_client .o_control_panel .dropdown-menu {
+    --bs-dropdown-link-color: #e2e8f0;
+    --bs-dropdown-header-color: #cbd5e1;
+}
+
+.o_web_client .o_control_panel .dropdown-menu .dropdown-header,
+.o_web_client .o_control_panel .dropdown-menu .dropdown-header.text-muted {
+    color: #cbd5e1 !important;
+}
+
+.o_web_client .o_control_panel .dropdown-menu .dropdown-item:not(.disabled):not(:disabled),
+.o_web_client .o_control_panel .dropdown-menu .o_menu_item,
+.o_web_client .o_control_panel .dropdown-menu .o_generator_menu_value {
+    color: #f1f5f9 !important;
+}
+
+.o_web_client .o_control_panel .dropdown-menu .dropdown-item.text-muted,
+.o_web_client .o_control_panel .dropdown-menu .text-muted {
+    color: #94a3b8 !important;
+}
+
+.o_web_client .o_control_panel .dropdown-menu .dropdown-item:hover,
+.o_web_client .o_control_panel .dropdown-menu .dropdown-item:focus,
+.o_web_client .o_control_panel .dropdown-menu .dropdown-item:active {
+    background-color: rgba(59, 130, 246, 0.22) !important;
+    color: #ffffff !important;
+}
+
+.o_web_client .o_control_panel .o_filter_menu .o_filter_condition,
+.o_web_client .o_control_panel .o_filter_menu .o_add_condition {
+    color: #e2e8f0 !important;
+}

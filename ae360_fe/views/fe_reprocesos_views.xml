@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ================================================================
+         Panel de Reprocesos — lista de facturas con error o contingencia
+         ================================================================ -->
+
+    <record id="view_fe_reprocesos_list" model="ir.ui.view">
+        <field name="name">fe.reprocesos.list</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <list string="Reprocesos FE"
+                  decoration-warning="l10n_cr_fe_estado == 'contingencia'"
+                  decoration-danger="l10n_cr_fe_estado in ['rechazado', 'error']"
+                  multi_edit="1"
+            >
+                <field name="name" string="Documento"/>
+                <field name="partner_id" string="Receptor"/>
+                <field name="invoice_date" string="Fecha" optional="show"/>
+                <field name="amount_total" string="Monto total" sum="Total" optional="show"/>
+                <field name="l10n_cr_fe_tipo_comprobante" string="Tipo" optional="hide"/>
+                <field name="l10n_cr_fe_clave" string="Clave (50d)" optional="hide"/>
+                <field name="l10n_cr_fe_estado"
+                    widget="badge"
+                    decoration-warning="l10n_cr_fe_estado == 'contingencia'"
+                    decoration-danger="l10n_cr_fe_estado in ['rechazado', 'error']"
+                    string="Estado FE"
+                />
+                <field name="l10n_cr_fe_mensaje_hacienda" string="Mensaje Hacienda" optional="show"/>
+                <field name="l10n_cr_fe_fecha_envio" string="Último envío" optional="show"/>
+                <button
+                    name="action_fe_reintentar"
+                    type="object"
+                    string="Reintentar"
+                    icon="fa-refresh"
+                    class="btn-warning btn-sm"
+                    invisible="l10n_cr_fe_estado in ('aceptado', 'aceptado_par', 'rechazado')"
+                    confirm="¿Reintentar el envío de este comprobante a Hacienda?"
+                />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fe_reprocesos_search" model="ir.ui.view">
+        <field name="name">fe.reprocesos.search</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <search string="Buscar reprocesos">
+                <field name="name" string="Documento"/>
+                <field name="partner_id" string="Receptor"/>
+                <filter
+                    string="Contingencia"
+                    name="contingencia"
+                    domain="[('l10n_cr_fe_estado', '=', 'contingencia')]"
+                />
+                <filter
+                    string="Error"
+                    name="error"
+                    domain="[('l10n_cr_fe_estado', '=', 'error')]"
+                />
+                <group>
+                    <filter string="Estado FE" name="group_estado" context="{'group_by': 'l10n_cr_fe_estado'}"/>
+                    <filter string="Receptor" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Fecha" name="group_date" context="{'group_by': 'invoice_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Acción: Panel de Reprocesos -->
+    <record id="action_fe_reprocesos" model="ir.actions.act_window">
+        <field name="name">Reprocesos FE</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[
+            ('l10n_cr_fe_estado', 'in', ['error', 'contingencia']),
+            ('move_type', 'in', ['out_invoice', 'out_refund'])
+        ]</field>
+        <field name="view_id" ref="view_fe_reprocesos_list"/>
+        <field name="search_view_id" ref="view_fe_reprocesos_search"/>
+        <field name="context">{'search_default_contingencia': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No hay documentos pendientes de reproceso
+            </p>
+            <p>
+                Aquí aparecen facturas en contingencia o con error técnico de envío, susceptibles de reintento. Los comprobantes rechazados por Hacienda no se reprocesan aquí: debe emitir un documento nuevo o la sustitución que indique el catálogo.
+            </p>
+        </field>
+    </record>
+
+</odoo>

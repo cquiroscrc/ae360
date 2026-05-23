@@ -1,0 +1,55 @@
+.venv/
+venv/
+venv_*/
+**/venv/
+**/venv_*/
+.pytest_cache/
+*.bak
+*.orig
+*~
+
+# --- .NET / cliente impresión ---
+**/bin/
+**/obj/
+**/publish/
+*.user
+*.suo
+
+# --- Secretos / entorno local ---
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+credentials*.json
+# --- Imágenes y Multimedia ---
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.svg
+*.webp
+*.ico
+
+# --- Documentos ---
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.csv
+
+# --- Archivos de Python y Odoo ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+*.swp
+.idea/
+.vscode/
+.cursor/
+.semble-index/
+
+# --- OpenCode / IA ---
+.opencode/
+.opencode_index/

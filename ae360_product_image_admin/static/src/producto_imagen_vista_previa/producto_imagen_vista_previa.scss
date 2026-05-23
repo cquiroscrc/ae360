@@ -1,0 +1,77 @@
+// Sin min()/calc() en propiedades: Sass de Odoo puede confundirlos con funciones Sass y fallar.
+.o-tooltip .o_ae360_producto_preview {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 340px;
+    max-height: 460px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+    color: #212529;
+    border: 1px solid #dee2e6;
+}
+
+.o_ae360_producto_preview_imagen {
+    flex: 0 0 auto;
+    height: 200px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+    border-bottom: 1px solid #dee2e6;
+    overflow: hidden;
+}
+
+.o_ae360_producto_preview_img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.o_ae360_producto_preview_datos {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 240px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.o_ae360_producto_preview_nombre {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+}
+
+.o_ae360_producto_preview_desc {
+    max-height: 104px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Existencias / transito: misma linea visual que el resto (sin caja aparte) */
+.o_ae360_producto_preview_stock {
+    line-height: 1.45;
+}
+
+.o_ae360_producto_preview_stock_sep {
+    padding-left: 1px;
+    padding-right: 1px;
+}
+
+.o-tooltip .o_ae360_producto_preview .text-muted {
+    color: #6c757d;
+}
+
+.o-tooltip .o_ae360_producto_preview .text-success {
+    color: #198754;
+}
+
+.o_ae360_producto_ref {
+    color: #0d6efd;
+}

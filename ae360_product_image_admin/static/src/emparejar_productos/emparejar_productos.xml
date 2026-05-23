@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ae360.EmparejarProductos">
+        <div class="o_action ae360_emparejar_productos p-4">
+            <div class="container" style="max-width: 720px;">
+                <h3 class="mb-3">
+                    <i class="fa fa-link me-2 text-primary" title=""/>
+                    <t t-esc="textoTituloSeccion"/>
+                </h3>
+
+                <p class="text-muted mb-4">
+                    <t t-esc="textoExplicacion"/>
+                </p>
+
+                <div t-if="state.fase === 'cargando'" class="card border-0 shadow-sm">
+                    <div class="card-body text-center py-5">
+                        <div
+                            class="spinner-border text-primary mb-3"
+                            style="width: 3rem; height: 3rem;"
+                            role="status"
+                        >
+                            <span class="visually-hidden">Loading</span>
+                        </div>
+                        <p class="mb-0 fs-5 fw-semibold">
+                            <t t-esc="textoEmparejando"/>
+                        </p>
+                        <p class="small text-muted mt-2 mb-0">
+                            <t t-esc="textoNoCerrar"/>
+                        </p>
+                    </div>
+                </div>
+
+                <div t-if="state.fase === 'error'" class="alert alert-danger">
+                    <t t-esc="state.mensajeError"/>
+                </div>
+
+                <div t-if="state.fase === 'listo'" class="card border-success shadow-sm">
+                    <div class="card-body">
+                        <p class="mb-2 fs-5 text-success">
+                            <i class="fa fa-check-circle me-2"/>
+                            <t t-esc="textoTerminado"/>
+                        </p>
+                        <p class="mb-0">
+                            <t t-esc="textoContadorEtiqueta"/>:
+                            <strong class="fs-4 ms-1" t-esc="state.productosActualizados"/>
+                        </p>
+                        <p class="small text-muted mt-3 mb-0">
+                            <t t-esc="textoAyudaCatalogo"/>
+                        </p>
+                        <button
+                            type="button"
+                            class="btn btn-outline-primary mt-3"
+                            t-on-click="repetir"
+                        >
+                            <t t-esc="textoRepetir"/>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

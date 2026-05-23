@@ -1,0 +1,380 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* ae360_fe
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-05-14 00:00+0000\n"
+"PO-Revision-Date: 2026-05-16 00:00+0000\n"
+"Last-Translator: AE360 <soporte@ae360.pro>\n"
+"Language-Team: Spanish (Costa Rica)\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.xml:0
+msgid "Reception"
+msgstr "Recepción"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.xml:0
+msgid "Grid"
+msgstr "Manual"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.xml:0
+msgid "Catalogos"
+msgstr "Catálogos"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Search…"
+msgstr "Buscar…"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Economic activity (CIIU 4 FE / TRIBU-CR)"
+msgstr "Actividad económica (CIIU 4 FE / TRIBU-CR)"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Province"
+msgstr "Provincia"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Canton"
+msgstr "Cantón"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "District"
+msgstr "Distrito"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Neighborhood"
+msgstr "Barrio"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "FE code:"
+msgstr "Código FE:"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"A PIN is already stored for this company. It is never shown again for security. Leave this field empty and click «Validate certificate» to use the stored PIN, or type a new PIN and save to replace it."
+msgstr ""
+"Ya hay un PIN guardado para esta compañía. Por seguridad no se vuelve a mostrar. "
+"Deje el campo vacío y pulse «Validar certificado» para usar el PIN guardado, "
+"o escriba un PIN nuevo y guarde con «Guardar emisor» para reemplazarlo."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"Enter the certificate PIN and click «Save issuer» so it is stored on the server. Until then, you can type the PIN here and validate without saving."
+msgstr ""
+"Escriba el PIN del certificado y pulse «Guardar emisor» para guardarlo en el servidor. "
+"Hasta entonces puede escribir el PIN aquí y validar sin guardar."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "A certificate file is stored for this company."
+msgstr "Hay un archivo de certificado guardado en la compañía."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Certificate validated successfully."
+msgstr "Certificado validado correctamente."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Could not read the certificate."
+msgstr "No se pudo leer el certificado."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Error validating certificate."
+msgstr "Error al validar el certificado."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Environment"
+msgstr "Ambiente"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Unexpected response from server."
+msgstr "Respuesta inesperada del servidor."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "OAuth2 token (ATV password accepted by IdP)"
+msgstr "Token OAuth2 (contraseña ATV aceptada por el IdP)"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Yes"
+msgstr "Sí"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "No"
+msgstr "No"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "HTML/WAF block suspected on one or more steps (not a normal JSON error from Hacienda)."
+msgstr ""
+"Se sospecha bloqueo HTML/WAF en uno o más pasos (no es un error JSON normal de Hacienda)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"Reception host returned HTTP < 500 (some network path works), but that alone does not prove credentials."
+msgstr ""
+"El host de recepción respondió con HTTP < 500 (hay conectividad parcial), pero eso por sí solo no prueba las credenciales."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Network/HTML block (not a Hacienda JSON error)."
+msgstr "Bloqueo de red/HTML (no es un error JSON de Hacienda)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "HTTP < 500: host responded, but body is not the expected API JSON (often HTML)."
+msgstr ""
+"HTTP < 500: el host respondió, pero el cuerpo no es el JSON esperado de la API (a menudo es HTML)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"OAuth succeeded but the API returned HTML (WAF). Update «Cookie WAF» on the Credentials tab (copy from browser DevTools), save, and retry."
+msgstr ""
+"OAuth correcto pero la API devolvió HTML (WAF). Actualice «Cookie WAF» en Credenciales "
+"(cópiela desde las herramientas de desarrollo del navegador), guarde y vuelva a probar."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "WAF HTML was captured — the viewer opens automatically (or use «View WAF HTML»)."
+msgstr ""
+"Se capturó HTML del WAF — se abre el visor automáticamente (o use «Ver HTML WAF»)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "WAF HTML body captured"
+msgstr "Cuerpo HTML del WAF capturado"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "chars"
+msgstr "caracteres"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "see viewer"
+msgstr "ver visor"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Connection test finished — see the detailed result."
+msgstr "Prueba de conexión finalizada — consulte el resultado detallado."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Staging (sandbox)"
+msgstr "Pruebas (sandbox)"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Production"
+msgstr "Producción"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"All checks passed: OAuth2 token received and reception / invoices probes behaved as expected."
+msgstr ""
+"Todas las comprobaciones pasaron: se obtuvo el token OAuth2 y las pruebas de recepción y "
+"comprobantes se comportaron como se esperaba."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"OAuth2 token was obtained (ATV password accepted by the IdP), but one or more API steps returned an HTML page (WAF/proxy), not JSON from Hacienda."
+msgstr ""
+"Se obtuvo el token OAuth2 (contraseña ATV aceptada por el IdP), pero uno o más pasos de la API "
+"devolvieron una página HTML (WAF/proxy), no JSON de Hacienda."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"OAuth2 token was obtained (ATV password accepted by the IdP). One or more later probes failed; see the steps below."
+msgstr ""
+"Se obtuvo el token OAuth2 (contraseña ATV aceptada por el IdP). Falló una o más pruebas posteriores; "
+"revise los pasos siguientes."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"Network block suspected: the response looks like HTML (WAF, proxy, or firewall), not JSON from Hacienda. If OAuth works from this server but API steps fail, paste the Cookie header from your browser into «Cookie WAF» on the Credentials tab and retry."
+msgstr ""
+"Se sospecha bloqueo de red: la respuesta parece HTML (WAF, proxy o firewall), no JSON de Hacienda. "
+"Si OAuth funciona desde este servidor pero fallan los pasos de API, pegue el encabezado Cookie del navegador "
+"en «Cookie WAF» (Credenciales) y vuelva a probar."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"Network block suspected: HTML response even with a configured WAF cookie. The cookie may have expired — copy a fresh Cookie header from the browser, save credentials, and retry."
+msgstr ""
+"Se sospecha bloqueo de red: respuesta HTML aunque hay cookie WAF configurada. La cookie pudo caducar: "
+"copie un encabezado Cookie nuevo del navegador, guarde credenciales y vuelva a probar."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"The reception host returned HTTP < 500 (some connectivity), but no OAuth2 token was issued. Verify ATV user/password and that the environment matches the account."
+msgstr ""
+"El host de recepción respondió con HTTP < 500 (hay algo de conectividad), pero no se emitió token OAuth2. "
+"Verifique usuario/contraseña ATV y que el ambiente coincida con la cuenta."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"Configure ATV username and password before running this test (administrator must save the ATV password)."
+msgstr ""
+"Configure usuario y contraseña ATV antes de ejecutar la prueba (el administrador debe guardar la contraseña ATV)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "One or more checks failed; see the steps below for HTTP status and details."
+msgstr "Una o más comprobaciones fallaron; revise los pasos siguientes para el estado HTTP y el detalle."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"Paste the full Cookie header from your browser (DevTools → Network) into «Cookie WAF» on the Credentials tab, save, and retry."
+msgstr ""
+"Pegue el encabezado Cookie completo del navegador (Herramientas de desarrollo → Red) en «Cookie WAF» "
+"(Credenciales), guarde y vuelva a probar."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"The saved WAF cookie may have expired. Open Hacienda/ATV in the browser, copy a fresh Cookie header, save credentials, and retry."
+msgstr ""
+"La cookie WAF guardada pudo caducar. Abra Hacienda/ATV en el navegador, copie un encabezado Cookie nuevo, "
+"guarde credenciales y vuelva a probar."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "OAuth2 access token (password grant)"
+msgstr "Token de acceso OAuth2 (grant password)"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Reception API — POST without Bearer (connectivity)"
+msgstr "API recepción — POST sin Bearer (conectividad)"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Reception API — POST with Bearer"
+msgstr "API recepción — POST con Bearer"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Invoices API — GET with Bearer"
+msgstr "API comprobantes — GET con Bearer"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "ATV session obtained (token)."
+msgstr "Sesión ATV obtenida (token)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid ""
+"HTML response (possible firewall, proxy, or WAF block). Not a normal JSON error from Hacienda."
+msgstr ""
+"Respuesta HTML (posible firewall, proxy o bloqueo WAF). No es un error JSON normal de Hacienda."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "API or network error (see detail)."
+msgstr "Error de API o red (ver detalle)."
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Passed"
+msgstr "Correcto"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Failed"
+msgstr "Falló"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Connection test result — Hacienda"
+msgstr "Resultado — prueba de conexión con Hacienda"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Close"
+msgstr "Cerrar"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Test steps"
+msgstr "Pasos de la prueba"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Step"
+msgstr "Paso"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Status"
+msgstr "Estado"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Detail"
+msgstr "Detalle"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "View WAF HTML"
+msgstr "Ver HTML del WAF"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "WAF/HTML block"
+msgstr "Bloqueo WAF/HTML"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Suspected"
+msgstr "Sospechado"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "Reception connectivity"
+msgstr "Conectividad recepción"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "HTTP < 500 (does not prove credentials by itself)"
+msgstr "HTTP < 500 (no prueba credenciales por sí solo)"
+
+#. module: ae360_fe
+#: code:addons/ae360_fe/static/src/fe_dashboard/fe_dashboard.js:0
+msgid "OAuth2 token"
+msgstr "Token OAuth2"

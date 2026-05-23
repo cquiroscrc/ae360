@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ae360.ImageField" t-inherit="web.ImageField" t-inherit-mode="primary">
+        <xpath expr="//img" position="attributes">
+            <attribute name="t-att-data-tooltip-template">plantillaTooltipImagen</attribute>
+            <attribute name="t-att-data-tooltip-info">infoTooltipImagen</attribute>
+            <attribute name="t-att-data-tooltip-delay">demoraTooltipImagen</attribute>
+            <attribute name="t-att-data-tooltip-position">posicionTooltipImagen</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="ae360.ProductoImagenVistaPrevia">
+        <div class="o_ae360_producto_preview text-start rounded-3 shadow-sm">
+            <div class="o_ae360_producto_preview_imagen">
+                <img
+                    t-att-src="url"
+                    class="o_ae360_producto_preview_img"
+                    alt=""
+                    loading="lazy"
+                />
+            </div>
+            <div class="o_ae360_producto_preview_datos small text-body p-2">
+                <div t-if="referencia" class="fw-bold mb-1 o_ae360_producto_ref text-break" t-esc="referencia"/>
+                <div t-if="nombre" class="fw-semibold mb-2 o_ae360_producto_preview_nombre text-break" t-esc="nombre"/>
+                <div t-if="mostrar_stock" class="o_ae360_producto_preview_stock mb-2">
+                    <span class="text-muted">Existencias: </span>
+                    <span class="fw-semibold text-body" t-esc="existencias"/>
+                    <span class="o_ae360_producto_preview_stock_sep text-muted" aria-hidden="true"> · </span>
+                    <span class="text-muted">Tránsito: </span>
+                    <span class="fw-semibold text-body" t-esc="transito"/>
+                </div>
+                <div t-if="codigo_barras" class="text-muted mb-1">
+                    <span class="me-1">Cód. barras:</span>
+                    <span t-esc="codigo_barras"/>
+                </div>
+                <div t-if="precio" class="text-success mb-1" t-esc="precio"/>
+                <div t-if="tipo" class="text-muted mb-1">
+                    <span class="me-1">Tipo:</span>
+                    <span t-esc="tipo"/>
+                </div>
+                <div
+                    t-if="descripcion_tecnica"
+                    class="o_ae360_producto_preview_desc text-muted border-top pt-2 mt-1"
+                    t-esc="descripcion_tecnica"
+                />
+            </div>
+        </div>
+    </t>
+
+</templates>

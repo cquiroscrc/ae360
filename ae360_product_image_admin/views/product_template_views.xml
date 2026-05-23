@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Lista: miniatura pequeña junto a favorito -->
+    <record id="product_template_tree_view_ae360_miniatura" model="ir.ui.view">
+        <field name="name">product.template.list.ae360.miniatura</field>
+        <field name="model">product.template</field>
+        <field name="priority" eval="50"/>
+        <field name="inherit_id" ref="product.product_template_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_favorite']" position="after">
+                <field
+                    name="image_128"
+                    widget="image"
+                    string="Imagen"
+                    optional="show"
+                    class="w-auto"
+                    options="{'size': [32, 32], 'img_class': 'object-fit-contain'}"
+                />
+                <field name="qty_available" column_invisible="True"/>
+                <field name="incoming_qty" column_invisible="True"/>
+                <field name="uom_id" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Kanban / tarjetas: imagen abajo a la derecha, recorte tipo cover en caja fija -->
+    <record id="product_template_kanban_view_ae360_imagen" model="ir.ui.view">
+        <field name="name">product.template.kanban.ae360.imagen</field>
+        <field name="model">product.template</field>
+        <field name="priority" eval="99"/>
+        <field name="inherit_id" ref="product.product_template_kanban_view"/>
+        <field name="arch" type="xml">
+            <!-- Mismos datos que en lista para la vista previa al pasar el raton -->
+            <xpath expr="//kanban" position="inside">
+                <field name="barcode" invisible="1"/>
+                <field name="incoming_qty" invisible="1"/>
+            </xpath>
+            <xpath expr="//t[@t-name='card']" position="attributes">
+                <attribute name="class">flex-row align-items-end</attribute>
+            </xpath>
+            <xpath expr="//t[@t-name='card']/main/span" position="after">
+                <div class="mt-1 small text-muted lh-sm">
+                    <div t-if="record.default_code.value">
+                        <field name="default_code"/>
+                    </div>
+                    <div>
+                        <field
+                            name="list_price"
+                            widget="monetary"
+                            options="{'currency_field': 'currency_id', 'field_digits': True}"
+                        />
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//t[@t-name='card']/aside" position="replace">
+                <aside
+                    class="o_ae360_kanban_aside d-flex align-items-end justify-content-end ms-auto align-self-end flex-shrink-0 ps-2 pt-2 pb-1"
+                    t-if="record.image_128.raw_value"
+                >
+                    <div
+                        class="rounded overflow-hidden position-relative o_ae360_kanban_imagen"
+                        style="width: 108px; height: 108px;"
+                    >
+                        <field
+                            name="image_128"
+                            widget="image"
+                            alt="Product"
+                            class="h-100"
+                            options="{'size': [108, 108], 'img_class': 'object-fit-cover w-100 h-100'}"
+                        />
+                    </div>
+                </aside>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Variantes: miniatura en lista (la plantilla ya la tiene en kanban estándar) -->
+    <record id="product_product_tree_view_ae360_miniatura" model="ir.ui.view">
+        <field name="name">product.product.list.ae360.miniatura</field>
+        <field name="model">product.product</field>
+        <field name="priority" eval="50"/>
+        <field name="inherit_id" ref="product.product_product_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_favorite']" position="after">
+                <field
+                    name="image_128"
+                    widget="image"
+                    string="Imagen"
+                    optional="show"
+                    class="w-auto"
+                    options="{'size': [32, 32], 'img_class': 'object-fit-contain'}"
+                />
+                <field name="qty_available" column_invisible="True"/>
+                <field name="incoming_qty" column_invisible="True"/>
+                <field name="uom_id" column_invisible="True"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_template_form_imagen" model="ir.ui.view">
+        <field name="name">product.template.form.imagen.catalogo</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="before">
+                <group string="Imagen de catálogo" name="grp_imagen_catalogo">
+                    <group>
+                        <field name="ae360_imagen_catalogo_id"/>
+                    </group>
+                    <group>
+                        <div class="d-flex gap-2">
+                            <button
+                                name="action_emparejar_imagen"
+                                type="object"
+                                string="Buscar imagen"
+                                class="btn-secondary"
+                                icon="fa-search"
+                            />
+                            <button
+                                name="action_refrescar_imagen_catalogo"
+                                type="object"
+                                string="Refrescar desde catálogo"
+                                class="btn-secondary"
+                                icon="fa-refresh"
+                                invisible="not ae360_imagen_catalogo_id"
+                            />
+                        </div>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

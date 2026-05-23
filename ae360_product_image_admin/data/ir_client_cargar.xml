@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="action_cargar_imagenes_arastre" model="ir.actions.client">
+            <field name="name">Cargar con arrastre</field>
+            <field name="tag">ae360_cargar_imagenes_arastre</field>
+            <field name="target">current</field>
+            <field name="context">{}</field>
+        </record>
+    </data>
+</odoo>

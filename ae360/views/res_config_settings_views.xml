@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="res_config_settings_view_form_ae360" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.ae360</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="priority" eval="40"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app
+                    string="AE360"
+                    data-string="AE360"
+                    name="ae360_ajustes"
+                    logo="/ae360/static/description/ae360_installer_icon.svg"
+                    groups="base.group_system,account.group_account_manager,account.group_account_invoice"
+                >
+                    <block title="Instalador de componentes" name="ae360_componentes_ajustes" groups="base.group_system">
+                        <setting
+                            string="Instalador de componentes"
+                            help="Seleccione los componentes AE360 que desea activar en esta base."
+                        >
+                            <button
+                                name="%(action_ae360_installer)d"
+                                type="action"
+                                string="Abrir instalador AE360"
+                                class="btn-link"
+                            />
+                        </setting>
+                    </block>
+
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
