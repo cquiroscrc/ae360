@@ -50,4 +50,14 @@
         <field name="active">True</field>
     </record>
 
+    <record id="cron_fe_emitir_ventas_pagadas_pendientes" model="ir.cron">
+        <field name="name">FE CR — Emitir ventas pagadas sin envío</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_l10n_cr_fe_emitir_ventas_pagadas_pendientes()</field>
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
 </odoo>

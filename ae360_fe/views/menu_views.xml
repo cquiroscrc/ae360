@@ -24,11 +24,15 @@
         <field name="name">Secuencias FE (Hacienda)</field>
         <field name="res_model">ir.sequence</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('code', '=like', 'fe.%')]</field>
+        <field name="domain">[('code', '=like', 'fe.%'), ('company_id', '!=', False)]</field>
         <field name="context">{}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Secuencias del consecutivo electrónico (código <code>fe.XX</code> o <code>fe.XX.id_compañía</code>).
+                Secuencias activas del consecutivo electrónico por compañía (<code>fe.XX.id_compañía</code>).
+            </p>
+            <p>
+                Las plantillas globales <code>fe.XX</code> (sin compañía) son solo valores por defecto al instalar;
+                la emisión usa siempre la secuencia de su compañía.
             </p>
             <p>
                 El formato de 20 dígitos usa sucursal y terminal configurados en la app AE360 FE (pestaña «Emisor»).
@@ -84,10 +88,8 @@
         sequence="10"
     />
 
-    <!-- Quitar asistente combinado XSD + forma (sustituido por dos asistentes y dos entradas de menú). -->
-    <delete id="menu_fe_sincronizacion_hacienda_xsd" model="ir.ui.menu"/>
-    <delete id="action_ae360_fe_sincronizacion_hacienda_wizard" model="ir.actions.act_window"/>
-    <delete id="view_ae360_fe_sincronizacion_hacienda_wizard_form" model="ir.ui.view"/>
+    <!-- Quitar asistente combinado XSD + forma (sustituido por dos asistentes y dos entradas de menú).
+         Limpieza en post_init_hook: eliminar_asistente_sincronizacion_hacienda_obsoleto. -->
 
     <!-- App raíz SIN acción → barra de iconos + submenú al abrir la app (como Contabilidad, Ventas) -->
     <record id="menu_ae360_fe_app_raiz" model="ir.ui.menu">
@@ -112,6 +114,14 @@
         parent="menu_ae360_fe_app_raiz"
         action="ae360_fe.action_fe_facturas"
         sequence="15"
+    />
+
+    <menuitem
+        id="menu_ae360_fe_nav_pendientes_envio"
+        name="Pendientes de envío"
+        parent="menu_ae360_fe_app_raiz"
+        action="ae360_fe.action_fe_pendientes_envio"
+        sequence="17"
     />
 
     <menuitem

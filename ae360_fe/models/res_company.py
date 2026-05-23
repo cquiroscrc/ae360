@@ -9,6 +9,12 @@ from datetime import datetime, timezone
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from .l10n_cr_ubicacion import (
+    codigo_xml_canton_cr,
+    codigo_xml_distrito_cr,
+    codigo_xml_provincia_cr,
+)
+
 _logger = logging.getLogger(__name__)
 
 _L10N_CR_UBICACION_M2O_FIELDS = frozenset(
@@ -42,9 +48,15 @@ class ResCompany(models.Model):
             barrio = company.l10n_cr_barrio_id
             company.with_context(ae360_skip_sync_l10n_cr_codigos_xml=True).write(
                 {
-                    "l10n_cr_provincia": (provincia.codigo or "1").strip() if provincia else "1",
-                    "l10n_cr_canton": (canton.codigo or "01").strip() if canton else "01",
-                    "l10n_cr_distrito": (distrito.codigo or "01").strip() if distrito else "01",
+                    "l10n_cr_provincia": codigo_xml_provincia_cr(
+                        provincia.codigo if provincia else "1"
+                    ),
+                    "l10n_cr_canton": codigo_xml_canton_cr(
+                        canton.codigo if canton else "01"
+                    ),
+                    "l10n_cr_distrito": codigo_xml_distrito_cr(
+                        distrito.codigo if distrito else "01"
+                    ),
                     "l10n_cr_barrio": (barrio.codigo or "").strip() if barrio else "",
                 }
             )

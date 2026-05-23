@@ -40,7 +40,7 @@
                                 <div class="col-md-6">
                                     <div class="ae360_fe_wizard_card p-3 h-100 d-flex flex-column">
                                         <div class="d-flex align-items-center gap-2 mb-1">
-                                            <i class="fa fa-file-code-o text-info"/>
+                                            <i class="fa fa-file-code-o text-info" title="Esquemas XSD"/>
                                             <strong class="text-white">Esquemas XSD v4.4</strong>
                                         </div>
                                         <small class="text-light flex-grow-1" style="opacity:.85;">Validación del XML firmado ante Hacienda.</small>
@@ -51,7 +51,7 @@
                                 <div class="col-md-6">
                                     <div class="ae360_fe_wizard_card p-3 h-100 d-flex flex-column">
                                         <div class="d-flex align-items-center gap-2 mb-1">
-                                            <i class="fa fa-barcode text-info"/>
+                                            <i class="fa fa-barcode text-info" title="Catálogo CABYS"/>
                                             <strong class="text-white">Catálogo CABYS</strong>
                                         </div>
                                         <small class="text-light flex-grow-1" style="opacity:.85;">Clasificación de bienes y servicios (BCCR).</small>
@@ -62,7 +62,7 @@
                                 <div class="col-md-6">
                                     <div class="ae360_fe_wizard_card p-3 h-100 d-flex flex-column">
                                         <div class="d-flex align-items-center gap-2 mb-1">
-                                            <i class="fa fa-map-marker text-info"/>
+                                            <i class="fa fa-map-marker text-info" title="Ubicaciones Costa Rica"/>
                                             <strong class="text-white">Ubicaciones CR</strong>
                                         </div>
                                         <small class="text-light flex-grow-1" style="opacity:.85;">Provincias, cantones, distritos y barrios (Hacienda).</small>
@@ -73,7 +73,7 @@
                                 <div class="col-md-6">
                                     <div class="ae360_fe_wizard_card p-3 h-100 d-flex flex-column">
                                         <div class="d-flex align-items-center gap-2 mb-1">
-                                            <i class="fa fa-medkit text-info"/>
+                                            <i class="fa fa-medkit text-info" title="Formas farmacéuticas"/>
                                             <strong class="text-white">Formas farmacéuticas</strong>
                                         </div>
                                         <small class="text-light flex-grow-1" style="opacity:.85;">Código de forma farmacéutica — Nota 9 (Hacienda).</small>
@@ -87,7 +87,7 @@
                         <page string="Importar archivo" name="catalogos_importar" icon="fa-upload">
                             <div class="ae360_fe_wizard_section_title">Importación manual (respaldo)</div>
                             <div class="alert alert-info mb-3 mx-2 mt-2" role="status">
-                                <i class="fa fa-info-circle me-1"/>
+                                <i class="fa fa-info-circle me-1" title="Información"/>
                                 Use esta pestaña si la descarga directa falla (firewall, red interna, etc.).
                                 Descargue el XLSX oficial manualmente y súbalo en la tarjeta correspondiente.
                             </div>
@@ -133,7 +133,7 @@
                                 </div>
 
                                 <div class="alert alert-warning" role="alert">
-                                    <i class="fa fa-exclamation-triangle me-1"/>
+                                    <i class="fa fa-exclamation-triangle me-1" title="Advertencia"/>
                                     <strong>Atención:</strong> si marca la revisión inicial sin tener todos los catálogos,
                                     la facturación electrónica podría generar rechazos en Hacienda por datos faltantes.
                                 </div>

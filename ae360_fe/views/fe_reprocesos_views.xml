@@ -28,6 +28,7 @@
                 />
                 <field name="l10n_cr_fe_mensaje_hacienda" string="Mensaje Hacienda" optional="show"/>
                 <field name="l10n_cr_fe_fecha_envio" string="Último envío" optional="show"/>
+                <field name="l10n_cr_fe_clave" column_invisible="1"/>
                 <button
                     name="action_fe_reintentar"
                     type="object"
@@ -36,6 +37,15 @@
                     class="btn-warning btn-sm"
                     invisible="l10n_cr_fe_estado in ('aceptado', 'aceptado_par', 'rechazado')"
                     confirm="¿Reintentar el envío de este comprobante a Hacienda?"
+                />
+                <button
+                    name="action_l10n_cr_fe_devolver_a_cola"
+                    type="object"
+                    string="A cola"
+                    icon="fa-undo"
+                    class="btn-secondary btn-sm"
+                    invisible="l10n_cr_fe_estado not in ('error', 'contingencia', 'na') or l10n_cr_fe_clave"
+                    confirm="¿Devolver a pendiente de envío (sin llamar a Hacienda)?"
                 />
             </list>
         </field>

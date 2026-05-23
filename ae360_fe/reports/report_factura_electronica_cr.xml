@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="report_invoice_document_fe_cr" inherit_id="account.report_invoice_document">
+        <xpath expr="//span[@t-field='o.name'][@t-if=&quot;o.name and o.name != '/'&quot;]" position="replace">
+            <span t-if="fe and fe.get('consecutivo')" t-esc="fe.get('consecutivo')"/>
+            <span t-elif="o.name and o.name != '/'" t-field="o.name"/>
+        </xpath>
+        <xpath expr="//p[@name='payment_communication']" position="replace">
+            <p t-if="o.move_type in ('out_invoice', 'in_refund') and (fe and fe.get('consecutivo') or o.payment_reference)"
+               name="payment_communication">
+                <t t-if="fe and fe.get('consecutivo')">
+                    <strong>Consecutivo Hacienda:</strong>
+                    <span class="fw-bold" t-esc="fe.get('consecutivo')"/>
+                </t>
+                <t t-elif="o.payment_reference">
+                    Comunicación de pago:
+                    <span class="fw-bold" t-field="o.payment_reference"/>
+                </t>
+                <t t-if="o.partner_bank_id">
+                    <br/> en esta cuenta:
+                    <span t-field="o.partner_bank_id" class="fw-bold"/>
+                </t>
+            </p>
+        </xpath>
+        <xpath expr="//div[@name='comment']" position="before">
+            <div t-if="fe and fe.get('clave')"
+                 class="mb-3 border-top pt-3 avoid-page-break-inside"
+                 name="fe_representacion_cr">
+                <h5 class="mb-2">Facturación electrónica (Costa Rica)</h5>
+                <div class="row">
+                    <div class="col-7">
+                        <p class="mb-1">
+                            <strong>Consecutivo:</strong>
+                            <span t-esc="fe.get('consecutivo') or '—'"/>
+                        </p>
+                        <p class="mb-1">
+                            <strong>Clave numérica (50 dígitos):</strong><br/>
+                            <span class="font-monospace text-break" style="font-size: 0.85rem;"
+                                  t-esc="fe.get('clave')"/>
+                        </p>
+                        <p t-if="fe.get('estado_fe')" class="mb-0 text-muted small">
+                            <strong>Estado FE:</strong>
+                            <span t-esc="fe.get('estado_fe')"/>
+                        </p>
+                    </div>
+                    <div class="col-5 text-center" t-if="fe.get('qr_src')">
+                        <img t-att-src="fe.get('qr_src')"
+                             alt="Código QR — clave FE"
+                             style="width: 42mm; height: 42mm;"/>
+                        <p class="text-muted small mb-0 mt-1">Consulta en ATV / Hacienda</p>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="report_factura_electronica_cr">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="lang or o._l10n_cr_fe_idioma_pdf_representacion()"/>
+                <t t-set="fe" t-value="o._l10n_cr_fe_datos_representacion_pdf()"/>
+                <t t-call="account.report_invoice_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_factura_electronica_cr" model="ir.actions.report">
+        <field name="name">Representación gráfica FE (CR)</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ae360_fe.report_factura_electronica_cr</field>
+        <field name="report_file">ae360_fe.report_factura_electronica_cr</field>
+        <field name="print_report_name">object.l10n_cr_fe_nombre_archivo_hacienda('pdf') or ('FE-%s.pdf' % (object.l10n_cr_fe_consecutivo or (object.name or '').replace('/', '-') or object.id))</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

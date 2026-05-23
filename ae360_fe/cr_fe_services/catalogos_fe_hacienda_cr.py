@@ -87,6 +87,16 @@ def tarifa_xml_coherente_con_codigo_tarifa_iva_nota_8_1(codigo_tarifa: str, tari
     return tarifa.quantize(q, rounding=ROUND_HALF_UP) == esperado.quantize(q, rounding=ROUND_HALF_UP)
 
 
+def codigo_tarifa_iva_nota_8_1_desde_porcentaje(porcentaje: Decimal) -> str | None:
+    """Map an IVA percentage to the official «CodigoTarifaIVA» (Note 8.1), if known."""
+    q = _CENTAVOS_TARIFA_IVA
+    pct = abs(porcentaje).quantize(q, rounding=ROUND_HALF_UP)
+    for codigo, esperado in _PORCENTAJE_TARIFA_XML_POR_CODIGO_TARIFA_IVA_NOTA_8_1.items():
+        if esperado.quantize(q, rounding=ROUND_HALF_UP) == pct:
+            return codigo
+    return None
+
+
 # Nota 21 — IVA cobrado a nivel de fábrica (campo «IVACobradoFabrica*»).
 CODIGOS_IVA_COBRADO_FABRICA_NOTA_21_FE_CR: frozenset[str] = frozenset({"01", "02"})
 

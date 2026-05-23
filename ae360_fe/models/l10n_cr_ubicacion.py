@@ -56,6 +56,53 @@ def _texto_nombre_ubicacion(valor):
     return str(valor).strip()
 
 
+def codigo_xml_provincia_cr(valor, defecto="1"):
+    """Provincia en XML Hacienda v4.4: 1 dígito (1–7).
+
+    El catálogo interno guarda ``cod_prov`` con 2 dígitos (p. ej. ``01``).
+    """
+    texto = str(valor if valor is not None else defecto).strip() or defecto
+    if not texto.isdigit():
+        return defecto
+    if len(texto) >= 2:
+        return str(int(texto[:2]))
+    return str(int(texto))
+
+
+def codigo_xml_canton_cr(valor, defecto="01"):
+    """Cantón en XML Hacienda v4.4: 2 dígitos dentro de la provincia.
+
+    El catálogo guarda ``cod_canton`` como provincia+cantón (4 dígitos, p. ej. ``0101``).
+    """
+    texto = str(valor if valor is not None else defecto).strip() or defecto
+    if not texto.isdigit():
+        return defecto
+    if len(texto) <= 2:
+        return f"{int(texto):02d}"
+    if len(texto) == 4:
+        return f"{int(texto[2:4]):02d}"
+    if len(texto) >= 6:
+        return f"{int(texto[2:4]):02d}"
+    return f"{int(texto[-2:]):02d}"
+
+
+def codigo_xml_distrito_cr(valor, defecto="01"):
+    """Distrito en XML Hacienda v4.4: 2 dígitos dentro del cantón.
+
+    El catálogo guarda ``cod_distrito`` con 6 dígitos (p. ej. ``010101``).
+    """
+    texto = str(valor if valor is not None else defecto).strip() or defecto
+    if not texto.isdigit():
+        return defecto
+    if len(texto) <= 2:
+        return f"{int(texto):02d}"
+    if len(texto) >= 6:
+        return f"{int(texto[4:6]):02d}"
+    if len(texto) == 4:
+        return f"{int(texto[2:4]):02d}"
+    return f"{int(texto[-2:]):02d}"
+
+
 class L10nCrUbicacionProvincia(models.Model):
     _name = "l10n_cr.ubicacion.provincia"
     _description = "Provincia Costa Rica (catálogo FE)"

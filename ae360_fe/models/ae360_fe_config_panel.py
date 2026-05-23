@@ -11,6 +11,23 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.ae360_fe.cr_fe_services.hacienda_client import obtener_informe_monitoreo_hacienda
+from odoo.addons.ae360_fe.models.l10n_cr_ubicacion import (
+    codigo_xml_canton_cr,
+    codigo_xml_distrito_cr,
+    codigo_xml_provincia_cr,
+)
+from odoo.tools.date_utils import end_of
+
+# Estados con envío real a Hacienda (para listados y KPIs del panel).
+_ESTADOS_FE_ENVIADO_DASHBOARD = (
+    "enviado",
+    "procesando",
+    "aceptado",
+    "aceptado_par",
+    "rechazado",
+    "error",
+    "contingencia",
+)
 
 CAMPOS_COMPANIA_PANEL = (
     "l10n_cr_fe_habilitado",
@@ -277,6 +294,15 @@ class Ae360FeConfigPanel(models.AbstractModel):
                 continue
             if nombre_campo == "l10n_cr_fe_validar_xml_xsd":
                 valores_compania[nombre_campo] = bool(valores.get(nombre_campo))
+                continue
+            if nombre_campo == "l10n_cr_provincia":
+                valores_compania[nombre_campo] = codigo_xml_provincia_cr(valores.get(nombre_campo))
+                continue
+            if nombre_campo == "l10n_cr_canton":
+                valores_compania[nombre_campo] = codigo_xml_canton_cr(valores.get(nombre_campo))
+                continue
+            if nombre_campo == "l10n_cr_distrito":
+                valores_compania[nombre_campo] = codigo_xml_distrito_cr(valores.get(nombre_campo))
                 continue
             valores_compania[nombre_campo] = valores.get(nombre_campo)
 
@@ -546,20 +572,196 @@ class Ae360FeConfigPanel(models.AbstractModel):
         }
 
     @api.model
+    def _fe_fecha_consulta_dashboard(self, fecha_str=None):
+        if fecha_str:
+            return fields.Date.from_string(fecha_str)
+        return fields.Date.context_today(self)
+
+    @api.model
+    def _fe_rango_datetime_envio_dia(self, fecha_str=None):
+        """Inicio y fin del día de consulta (TZ usuario) para filtrar l10n_cr_fe_fecha_envio."""
+        fecha = self._fe_fecha_consulta_dashboard(fecha_str)
+        inicio_dia = datetime.combine(fecha, datetime.min.time())
+        fin_dia = end_of(inicio_dia, "day")
+        inicio_utc = fields.Datetime.context_timestamp(self, inicio_dia)
+        fin_utc = fields.Datetime.context_timestamp(self, fin_dia)
+        return (
+            fields.Datetime.to_string(inicio_utc.replace(tzinfo=None)),
+            fields.Datetime.to_string(fin_utc.replace(tzinfo=None)),
+        )
+
+    @api.model
+    def _fe_dominio_base_ventas_fe(self):
+        return [("move_type", "in", ["out_invoice", "out_refund"])]
+
+    @api.model
+    def _fe_dominio_envio_en_fecha_consulta(self, fecha_str=None):
+        inicio, fin = self._fe_rango_datetime_envio_dia(fecha_str)
+        return self._fe_dominio_base_ventas_fe() + [
+            ("l10n_cr_fe_fecha_envio", ">=", inicio),
+            ("l10n_cr_fe_fecha_envio", "<=", fin),
+        ]
+
+    @api.model
+    def obtener_kpis_dashboard_fecha(self, fecha_str=None):
+        """KPIs del panel por fecha de envío FE (no por invoice_date)."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para ver el panel FE."))
+        move_model = self.env["account.move"].sudo()
+        dominio_dia = self._fe_dominio_envio_en_fecha_consulta(fecha_str) + [
+            ("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_ENVIADO_DASHBOARD)),
+        ]
+        grupos = move_model.read_group(
+            dominio_dia,
+            ["l10n_cr_fe_estado"],
+            ["l10n_cr_fe_estado"],
+            lazy=False,
+        )
+        counts = {g["l10n_cr_fe_estado"]: g.get("__count", g.get("l10n_cr_fe_estado_count", 0)) for g in grupos}
+        enviadas = sum(counts.values())
+        aceptadas = (counts.get("aceptado") or 0) + (counts.get("aceptado_par") or 0)
+        return {
+            "enviadas_hoy": enviadas,
+            "aceptadas_hoy": aceptadas,
+            "contingencia": counts.get("contingencia") or 0,
+            "rechazadas": counts.get("rechazado") or 0,
+            "error": counts.get("error") or 0,
+            "pendientes": (counts.get("enviado") or 0) + (counts.get("procesando") or 0),
+            "tasa_aceptacion": round((aceptadas / enviadas) * 100) if enviadas else 0,
+        }
+
+    @api.model
+    def _fe_payload_comprobante_enviado_dashboard(self, fila):
+        moneda = fila.get("currency_id")
+        mensaje = (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip()
+        xml_resp = (fila.get("l10n_cr_fe_xml_respuesta") or "").strip()
+        consecutivo = (fila.get("l10n_cr_fe_consecutivo") or "").strip()
+        return {
+            "id": fila.get("id"),
+            "name": fila.get("name") or "",
+            "partner_id": fila.get("partner_id"),
+            "amount_total": fila.get("amount_total") or 0.0,
+            "currency_id": moneda,
+            "l10n_cr_fe_estado": fila.get("l10n_cr_fe_estado") or "na",
+            "l10n_cr_fe_tipo_comprobante": fila.get("l10n_cr_fe_tipo_comprobante") or "",
+            "l10n_cr_fe_fecha_envio": fila.get("l10n_cr_fe_fecha_envio") or False,
+            "l10n_cr_fe_consecutivo": consecutivo,
+            "l10n_cr_fe_clave": (fila.get("l10n_cr_fe_clave") or "").strip(),
+            "l10n_cr_fe_mensaje_hacienda": mensaje,
+            "tiene_xml_respuesta": bool(xml_resp),
+            "tiene_archivos_fe": bool(
+                consecutivo
+                or (fila.get("l10n_cr_fe_clave") or "").strip()
+                or (fila.get("l10n_cr_fe_xml_envio") or "").strip()
+                or fila.get("l10n_cr_fe_pdf_factura_electronica")
+                or xml_resp
+            ),
+        }
+
+    @api.model
+    def obtener_ultimos_enviados_dashboard(self, fecha_str=None, limit=25):
+        """Comprobantes enviados a Hacienda: prioriza la fecha de consulta; si no hay, los más recientes."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para ver comprobantes enviados."))
+        move_model = self.env["account.move"].sudo()
+        campos = [
+            "name",
+            "partner_id",
+            "amount_total",
+            "currency_id",
+            "l10n_cr_fe_estado",
+            "l10n_cr_fe_tipo_comprobante",
+            "l10n_cr_fe_fecha_envio",
+            "l10n_cr_fe_consecutivo",
+            "l10n_cr_fe_clave",
+            "l10n_cr_fe_mensaje_hacienda",
+            "l10n_cr_fe_xml_respuesta",
+            "l10n_cr_fe_xml_envio",
+            "l10n_cr_fe_pdf_factura_electronica",
+        ]
+        dominio_dia = self._fe_dominio_envio_en_fecha_consulta(fecha_str) + [
+            ("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_ENVIADO_DASHBOARD)),
+        ]
+        filas = move_model.search_read(
+            dominio_dia,
+            campos,
+            limit=limit,
+            order="l10n_cr_fe_fecha_envio desc, id desc",
+        )
+        usar_fallback = not filas
+        if usar_fallback:
+            filas = move_model.search_read(
+                self._fe_dominio_base_ventas_fe()
+                + [
+                    ("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_ENVIADO_DASHBOARD)),
+                    ("l10n_cr_fe_fecha_envio", "!=", False),
+                ],
+                campos,
+                limit=limit,
+                order="l10n_cr_fe_fecha_envio desc, id desc",
+            )
+        return {
+            "fecha_consulta": str(self._fe_fecha_consulta_dashboard(fecha_str)),
+            "usando_todos_los_envios": usar_fallback,
+            "items": [self._fe_payload_comprobante_enviado_dashboard(f) for f in filas],
+        }
+
+    @api.model
+    def _fe_payload_item_cola_dashboard(self, fila):
+        """Serializa una factura para tablas Colas / Errores del panel."""
+        moneda = fila.get("currency_id")
+        estado = fila.get("l10n_cr_fe_estado") or "na"
+        clave_raw = fila.get("l10n_cr_fe_clave")
+        consecutivo_raw = fila.get("l10n_cr_fe_consecutivo")
+        clave = (clave_raw or "").strip() if isinstance(clave_raw, str) else (clave_raw or "")
+        consecutivo = (
+            (consecutivo_raw or "").strip() if isinstance(consecutivo_raw, str) else (consecutivo_raw or "")
+        )
+        move = self.env["account.move"].browse(fila.get("id")).exists()
+        puede_enviar = bool(move) and move._l10n_cr_fe_puede_reintentar_envio_manual()
+        puede_devolver = bool(move) and move._l10n_cr_fe_puede_devolver_a_cola()
+        return {
+            "move_id": fila.get("id"),
+            "name": fila.get("name") or "",
+            "partner": (fila.get("partner_id") or ["", ""])[1]
+            if isinstance(fila.get("partner_id"), list)
+            else "",
+            "estado": estado,
+            "clave": clave,
+            "consecutivo": consecutivo,
+            "fecha": fila.get("invoice_date") or "",
+            "actualizado": fila.get("write_date") or "",
+            "monto": fila.get("amount_total") or 0.0,
+            "moneda": moneda[1] if isinstance(moneda, list) and len(moneda) > 1 else "",
+            "mensaje": (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip(),
+            "puede_enviar_manual": puede_enviar,
+            "puede_devolver_cola": puede_devolver,
+            "tiene_archivos_fe": bool(
+                move
+                and (
+                    clave
+                    or (move.l10n_cr_fe_xml_envio or "").strip()
+                    or move.l10n_cr_fe_pdf_factura_electronica
+                    or (move.l10n_cr_fe_xml_respuesta or "").strip()
+                )
+            ),
+        }
+
+    @api.model
     def obtener_errores_dashboard(self):
         if not self._usuario_puede_panel_fe():
             raise AccessError(_("No tiene permiso para ver errores FE."))
         move_model = self.env["account.move"].sudo()
-        dominio_errores = [
-            ("move_type", "in", ["out_invoice", "out_refund"]),
-            ("l10n_cr_fe_estado", "in", ["rechazado", "error", "contingencia"]),
-        ]
+        move_model._l10n_cr_fe_normalizar_errores_previos_a_pendiente()
+        dominio_errores = move_model._l10n_cr_fe_dominio_errores_hacienda_panel()
         filas = move_model.search_read(
             dominio_errores,
             [
                 "name",
                 "partner_id",
                 "l10n_cr_fe_estado",
+                "l10n_cr_fe_clave",
+                "l10n_cr_fe_consecutivo",
                 "l10n_cr_fe_mensaje_hacienda",
                 "l10n_cr_fe_fecha_envio",
                 "invoice_date",
@@ -569,17 +771,9 @@ class Ae360FeConfigPanel(models.AbstractModel):
         )
         salida_filas = []
         for fila in filas:
-            salida_filas.append(
-                {
-                    "name": fila.get("name") or "",
-                    "partner": (fila.get("partner_id") or ["", ""])[1]
-                    if isinstance(fila.get("partner_id"), list)
-                    else "",
-                    "estado": fila.get("l10n_cr_fe_estado") or "na",
-                    "mensaje": (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip(),
-                    "fecha_envio": fila.get("l10n_cr_fe_fecha_envio") or fila.get("invoice_date") or "",
-                }
-            )
+            payload = self._fe_payload_item_cola_dashboard(fila)
+            payload["fecha_envio"] = fila.get("l10n_cr_fe_fecha_envio") or fila.get("invoice_date") or ""
+            salida_filas.append(payload)
 
         desde = fields.Datetime.now() - timedelta(days=7)
         recientes = move_model.search_read(
@@ -606,18 +800,29 @@ class Ae360FeConfigPanel(models.AbstractModel):
         if not self._usuario_puede_panel_fe():
             raise AccessError(_("No tiene permiso para ver colas FE."))
         move_model = self.env["account.move"].sudo()
+        move_model._l10n_cr_fe_normalizar_errores_previos_a_pendiente()
         dominio_base = [("move_type", "in", ["out_invoice", "out_refund"])]
+        dominio_sin_envio = move_model._l10n_cr_fe_dominio_ventas_pagadas_sin_envio()
 
         def contar(estado):
             return move_model.search_count(dominio_base + [("l10n_cr_fe_estado", "=", estado)])
 
+        pendiente_sin_envio = move_model.search_count(dominio_sin_envio)
+        ids_sin_envio = move_model.search(dominio_sin_envio, limit=500).ids
+        ids_en_proceso = move_model.search(
+            dominio_base + [("l10n_cr_fe_estado", "in", ["en_cola", "procesando"])],
+            limit=500,
+        ).ids
+        ids_items = list(dict.fromkeys(ids_sin_envio + ids_en_proceso))
         en_cola_items = move_model.search_read(
-            dominio_base
-            + [("l10n_cr_fe_estado", "in", ["pendiente", "en_cola", "procesando"])],
+            [("id", "in", ids_items)] if ids_items else [("id", "=", 0)],
             [
                 "name",
                 "partner_id",
                 "l10n_cr_fe_estado",
+                "l10n_cr_fe_clave",
+                "l10n_cr_fe_consecutivo",
+                "l10n_cr_fe_mensaje_hacienda",
                 "invoice_date",
                 "write_date",
                 "amount_total",
@@ -626,28 +831,63 @@ class Ae360FeConfigPanel(models.AbstractModel):
             limit=50,
             order="write_date asc, id asc",
         )
-        items = []
-        for fila in en_cola_items:
-            moneda = fila.get("currency_id")
-            items.append(
-                {
-                    "name": fila.get("name") or "",
-                    "partner": (fila.get("partner_id") or ["", ""])[1]
-                    if isinstance(fila.get("partner_id"), list)
-                    else "",
-                    "estado": fila.get("l10n_cr_fe_estado") or "na",
-                    "fecha": fila.get("invoice_date") or "",
-                    "actualizado": fila.get("write_date") or "",
-                    "monto": fila.get("amount_total") or 0.0,
-                    "moneda": moneda[1] if isinstance(moneda, list) and len(moneda) > 1 else "",
-                }
-            )
+        items = [self._fe_payload_item_cola_dashboard(fila) for fila in en_cola_items]
+        cron_emision = self.env.ref(
+            "ae360_fe.cron_fe_emitir_ventas_pagadas_pendientes",
+            raise_if_not_found=False,
+        )
+        intervalo_texto = ""
+        cron_activo = False
+        cron_proxima = False
+        if cron_emision:
+            cron_activo = bool(cron_emision.active)
+            numero = cron_emision.interval_number or 0
+            tipo = cron_emision.interval_type or "minutes"
+            if tipo == "minutes":
+                intervalo_texto = _("%s minutos") % numero if numero != 1 else _("1 minuto")
+            elif tipo == "hours":
+                intervalo_texto = _("%s horas") % numero
+            else:
+                intervalo_texto = _("%(n)s %(t)s") % {"n": numero, "t": tipo}
+            cron_proxima = cron_emision.nextcall or False
         return {
-            "pendiente": contar("pendiente"),
+            "pendiente": pendiente_sin_envio,
             "en_cola": contar("en_cola"),
             "enviado": contar("enviado"),
             "procesando": contar("procesando"),
             "contingencia": contar("contingencia"),
             "error": contar("error"),
             "items": items,
+            "cron_emision": {
+                "activo": cron_activo,
+                "intervalo_texto": intervalo_texto,
+                "proxima_ejecucion": fields.Datetime.to_string(cron_proxima) if cron_proxima else "",
+            },
         }
+
+    @api.model
+    def procesar_cola_pendientes_dashboard(self, move_ids=None):
+        """Envío manual desde el panel Colas (todos los pendientes o ids seleccionados)."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para procesar la cola FE."))
+        move_model = self.env["account.move"].sudo()
+        if move_ids:
+            facturas = move_model.browse(move_ids).exists()
+        else:
+            facturas = move_model.search(
+                move_model._l10n_cr_fe_dominio_ventas_pagadas_sin_envio(),
+                limit=40,
+                order="id asc",
+            )
+        if not facturas:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Facturación electrónica"),
+                    "message": _("No hay documentos pendientes de envío."),
+                    "type": "info",
+                    "sticky": False,
+                },
+            }
+        return facturas.action_l10n_cr_fe_encolar_y_enviar()

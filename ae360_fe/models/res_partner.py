@@ -3,9 +3,64 @@
 
 from odoo import _, api, fields, models
 
+from .l10n_cr_ubicacion import (
+    codigo_xml_canton_cr,
+    codigo_xml_distrito_cr,
+    codigo_xml_provincia_cr,
+)
+
+_L10N_CR_UBICACION_M2O_FIELDS_PARTNER = frozenset(
+    {
+        "l10n_cr_ubicacion_provincia_id",
+        "l10n_cr_ubicacion_canton_id",
+        "l10n_cr_ubicacion_distrito_id",
+        "l10n_cr_barrio_id",
+    }
+)
+
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
+
+    def write(self, vals):
+        vals = dict(vals)
+        if "l10n_cr_provincia" in vals and vals["l10n_cr_provincia"] not in (False, None, ""):
+            vals["l10n_cr_provincia"] = codigo_xml_provincia_cr(vals.get("l10n_cr_provincia"))
+        if "l10n_cr_canton" in vals and vals["l10n_cr_canton"] not in (False, None, ""):
+            vals["l10n_cr_canton"] = codigo_xml_canton_cr(vals.get("l10n_cr_canton"))
+        if "l10n_cr_distrito" in vals and vals["l10n_cr_distrito"] not in (False, None, ""):
+            vals["l10n_cr_distrito"] = codigo_xml_distrito_cr(vals.get("l10n_cr_distrito"))
+        res = super().write(vals)
+        if self.env.context.get("ae360_skip_sync_l10n_cr_codigos_xml"):
+            return res
+        if _L10N_CR_UBICACION_M2O_FIELDS_PARTNER.intersection(vals):
+            for partner in self:
+                partner.with_context(ae360_skip_sync_l10n_cr_codigos_xml=True)._sync_l10n_cr_codigos_xml_desde_ubicacion_catalogo()
+        return res
+
+    def _sync_l10n_cr_codigos_xml_desde_ubicacion_catalogo(self):
+        """Códigos territoriales del XML del receptor desde el catálogo M2o."""
+        for partner in self:
+            provincia = partner.l10n_cr_ubicacion_provincia_id
+            canton = partner.l10n_cr_ubicacion_canton_id
+            distrito = partner.l10n_cr_ubicacion_distrito_id
+            barrio = partner.l10n_cr_barrio_id
+            partner.with_context(ae360_skip_sync_l10n_cr_codigos_xml=True).write(
+                {
+                    "l10n_cr_provincia": codigo_xml_provincia_cr(
+                        provincia.codigo if provincia else ""
+                    )
+                    if provincia
+                    else partner.l10n_cr_provincia,
+                    "l10n_cr_canton": codigo_xml_canton_cr(
+                        canton.codigo if canton else partner.l10n_cr_canton or "01"
+                    ),
+                    "l10n_cr_distrito": codigo_xml_distrito_cr(
+                        distrito.codigo if distrito else partner.l10n_cr_distrito or "01"
+                    ),
+                    "l10n_cr_barrio": (barrio.codigo or "").strip() if barrio else partner.l10n_cr_barrio,
+                }
+            )
 
     @api.model
     def _selection_l10n_cr_cedula_tipo(self):

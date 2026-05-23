@@ -14,6 +14,7 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_servic
 import { user } from "@web/core/user";
 import { session } from "@web/session";
 import { Many2One } from "@web/views/fields/many2one/many2one";
+import { formatearXmlLegible } from "@ae360_fe/fe_xml_format/fe_xml_format";
 
 const POLL_INTERVAL_MS = 60_000;
 const XMLID_MENU_APP_FE = "ae360_fe.menu_ae360_fe_app_raiz";
@@ -40,8 +41,8 @@ function _tFe(en, es) {
 }
 
 const ESTADO_LABELS = {
-    na: "No aplica",
-    pendiente: "Pendiente",
+    na: "Sin enviar",
+    pendiente: "Pendiente envío",
     en_cola: "En cola",
     enviado: "Enviado",
     procesando: "Procesando",
@@ -51,6 +52,80 @@ const ESTADO_LABELS = {
     contingencia: "Contingencia",
     error: "Error",
 };
+
+/** Opciones de pill «Estado» por tabla del dashboard (valor vacío = Todos). */
+const FILTROS_ESTADO_POR_TABLA = {
+    colas: ["", "pendiente", "en_cola", "enviado", "procesando", "contingencia", "error"],
+    enviados: ["", "enviado", "procesando", "aceptado", "aceptado_par", "rechazado", "contingencia", "error"],
+    recibidos: ["", "pendiente", "enviado", "aceptado", "aceptado_par", "rechazado", "error", "na"],
+    errores: ["", "rechazado", "error"],
+    errores_resumen: ["", "rechazado", "error"],
+    hacienda: ["", "OK", "ERROR"],
+};
+
+function estadoInicialFiltrosTablas() {
+    const vacio = { busqueda: "", estado: "" };
+    return {
+        colas: { ...vacio },
+        enviados: { ...vacio },
+        recibidos: { ...vacio },
+        errores: { ...vacio },
+        errores_resumen: { ...vacio },
+        hacienda: { ...vacio },
+    };
+}
+
+const PASOS_EMISION_PLANTILLA = [
+    { id: "validar", label: "Validar documento y compañía" },
+    { id: "xml", label: "Construir XML del comprobante" },
+    { id: "xsd", label: "Validar XML (XSD / reglas Hacienda)" },
+    { id: "firmar", label: "Firmar XML (.p12)" },
+    { id: "hacienda", label: "Enviar a Hacienda" },
+    { id: "pdf", label: "Generar PDF de representación" },
+];
+
+function estadoInicialModalEmision() {
+    return {
+        abierto: false,
+        moveId: null,
+        moveName: "",
+        cargando: false,
+        terminado: false,
+        exito: false,
+        pestana: "seguimiento",
+        pasos: PASOS_EMISION_PLANTILLA.map((p) => ({ ...p, state: "pending", message: "" })),
+        mensajeError: "",
+        pdfDataUrl: "",
+        tienePdf: false,
+        xmlEnvio: "",
+        xmlEnvioFormateado: "",
+        xmlRespuesta: "",
+        xmlRespuestaFormateado: "",
+        respuestaResumen: [],
+        tieneRespuestaHacienda: false,
+    };
+}
+
+function estadoInicialModalDocumentos() {
+    return {
+        abierto: false,
+        moveId: null,
+        moveName: "",
+        cargando: false,
+        pestana: "pdf",
+        pdfDataUrl: "",
+        tienePdf: false,
+        xmlEnvio: "",
+        tieneXmlEnvio: false,
+        xmlRespuesta: "",
+        xmlRespuestaFormateado: "",
+        tieneXmlRespuesta: false,
+        respuestaResumen: [],
+        tieneRespuestaResumen: false,
+        tieneRespuestaHacienda: false,
+        mensajeVacio: "",
+    };
+}
 
 const ESTADO_CLASS = {
     aceptado: "badge text-bg-success",
@@ -132,6 +207,8 @@ export class FEDashboard extends Component {
                 tasa_aceptacion: 0,
             },
             ultimosEnviados: [],
+            ultimosEnviadosNota: "",
+            filtrosTablas: estadoInicialFiltrosTablas(),
             ultimosRecibidos: [],
             alertas: [],
             estadoHacienda: {
@@ -151,7 +228,15 @@ export class FEDashboard extends Component {
                 contingencia: 0,
                 error: 0,
                 items: [],
+                cronEmision: {
+                    activo: false,
+                    intervaloTexto: "",
+                    proximaEjecucion: "",
+                },
             },
+            colaProcesando: false,
+            modalEmision: estadoInicialModalEmision(),
+            modalDocumentos: estadoInicialModalDocumentos(),
             /** Formulario de configuración FE (sincronizado con compañía + ICP si admin). */
             panelConfigCargado: false,
             panelConfigGuardando: false,
@@ -301,11 +386,16 @@ export class FEDashboard extends Component {
             this._actualizarVisibilidadMenuInterno();
             this._cargarDatos({ silent: false });
             this._pollTimer = setInterval(() => this._cargarDatos({ silent: true }), POLL_INTERVAL_MS);
+            this._keydownEscapeHandler = (ev) => this._onEscapeModales(ev);
+            window.addEventListener("keydown", this._keydownEscapeHandler);
         });
 
         onWillUnmount(() => {
             if (this._pollTimer) {
                 clearInterval(this._pollTimer);
+            }
+            if (this._keydownEscapeHandler) {
+                window.removeEventListener("keydown", this._keydownEscapeHandler);
             }
         });
     }
@@ -1251,6 +1341,7 @@ export class FEDashboard extends Component {
             this.state.erroresFrecuentes = erroresPayload?.filas || erroresPayload || [];
             this.state.erroresResumen = erroresPayload?.resumen || [];
             if (estadoColas && typeof estadoColas === "object") {
+                const cron = estadoColas.cron_emision || {};
                 this.state.estadoColas = {
                     pendiente: estadoColas.pendiente || 0,
                     en_cola: estadoColas.en_cola || 0,
@@ -1259,6 +1350,11 @@ export class FEDashboard extends Component {
                     contingencia: estadoColas.contingencia || 0,
                     error: estadoColas.error || 0,
                     items: estadoColas.items || [],
+                    cronEmision: {
+                        activo: !!cron.activo,
+                        intervaloTexto: cron.intervalo_texto || "",
+                        proximaEjecucion: cron.proxima_ejecucion || "",
+                    },
                 };
             }
             this.state.alertas = this._calcularAlertas(kpis);
@@ -1277,66 +1373,20 @@ export class FEDashboard extends Component {
 
     async _cargarKPIs() {
         const fecha = this.state.fechaSeleccion || fechaLocalIso();
-        const domain = [
-            ["move_type", "in", ["out_invoice", "out_refund"]],
-            ["l10n_cr_fe_estado", "!=", "na"],
-            ["invoice_date", "=", fecha],
-        ];
-
-        /* Odoo 17+ / 19: el servicio orm expone webReadGroup, no readGroup */
-        const resultado = await this.orm.webReadGroup(
-            "account.move",
-            domain,
-            ["l10n_cr_fe_estado"],
-            [],
-            {},
-        );
-        const grupos = resultado.groups || [];
-
-        const counts = {};
-        for (const g of grupos) {
-            const estado = g.l10n_cr_fe_estado;
-            const cantidad = g.__count ?? 0;
-            counts[estado] = cantidad;
-        }
-
-        const aceptadas = (counts.aceptado || 0) + (counts.aceptado_par || 0);
-        const enviadas = Object.values(counts).reduce((a, b) => a + b, 0);
-
-        return {
-            enviadas_hoy: enviadas,
-            aceptadas_hoy: aceptadas,
-            contingencia: counts.contingencia || 0,
-            rechazadas: counts.rechazado || 0,
-            error: counts.error || 0,
-            pendientes:
-                (counts.enviado || 0) + (counts.procesando || 0) + (counts.en_cola || 0),
-            tasa_aceptacion: enviadas > 0 ? Math.round((aceptadas / enviadas) * 100) : 0,
-        };
+        return this.orm.call("ae360.fe.config.panel", "obtener_kpis_dashboard_fecha", [fecha]);
     }
 
     async _cargarUltimosEnviados() {
         const fecha = this.state.fechaSeleccion || fechaLocalIso();
-        const moves = await this.orm.searchRead(
-            "account.move",
-            [
-                ["move_type", "in", ["out_invoice", "out_refund"]],
-                ["l10n_cr_fe_estado", "!=", "na"],
-                ["invoice_date", "=", fecha],
-            ],
-            [
-                "name",
-                "partner_id",
-                "amount_total",
-                "currency_id",
-                "l10n_cr_fe_estado",
-                "l10n_cr_fe_tipo_comprobante",
-                "l10n_cr_fe_fecha_envio",
-                "invoice_date",
-            ],
-            { limit: 10, order: "l10n_cr_fe_fecha_envio desc" },
+        const payload = await this.orm.call(
+            "ae360.fe.config.panel",
+            "obtener_ultimos_enviados_dashboard",
+            [fecha, 25]
         );
-        return moves;
+        this.state.ultimosEnviadosNota = payload.usando_todos_los_envios
+            ? _t("Sin envíos en la fecha consultada; se muestran los últimos envíos a Hacienda.")
+            : "";
+        return payload.items || [];
     }
 
     async _cargarUltimosRecibidos() {
@@ -1444,6 +1494,408 @@ export class FEDashboard extends Component {
             return;
         }
         this.action.doAction("ae360_fe.action_fe_facturas");
+    }
+
+    abrirPendientesEnvio() {
+        if (this.interfazFeCatalogosRestringida()) {
+            this.notification.add(
+                _t("Complete la inicialización de catálogos FE."),
+                { type: "warning" },
+            );
+            return;
+        }
+        this.action.doAction("ae360_fe.action_fe_pendientes_envio");
+    }
+
+    abrirFacturaCola(moveId) {
+        if (!moveId) {
+            return;
+        }
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "account.move",
+            res_id: moveId,
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
+
+    _mostrarResultadoAccionOdoo(accion) {
+        if (accion && accion.type === "ir.actions.client" && accion.tag === "display_notification") {
+            const params = accion.params || {};
+            this.notification.add(params.message || _t("Operación completada."), {
+                title: params.title,
+                type: params.type || "success",
+                sticky: !!params.sticky,
+            });
+        }
+    }
+
+    async enviarDocumentoCola(moveId, moveName = "") {
+        await this.abrirModalEmision(moveId, moveName);
+    }
+
+    cerrarModalEmision() {
+        if (this.state.modalEmision.cargando) {
+            return;
+        }
+        this.state.modalEmision = estadoInicialModalEmision();
+    }
+
+    modalEmisionCambiarPestana(pestana) {
+        this.state.modalEmision.pestana = pestana;
+    }
+
+    iconoPasoEmision(estado) {
+        const map = {
+            ok: "fa fa-check-circle text-success",
+            error: "fa fa-times-circle text-danger",
+            running: "fa fa-spinner fa-spin text-primary",
+            pending: "fa fa-circle-o text-muted",
+        };
+        return map[estado] || map.pending;
+    }
+
+    copiarDesdeTextarea(ev) {
+        const grupo = ev?.currentTarget?.closest?.(".input-group");
+        const textarea = grupo?.querySelector?.("textarea");
+        const contenido = textarea?.value ?? textarea?.textContent ?? "";
+        return this.copiarTextoPortapapeles(contenido);
+    }
+
+    _copiarTextoFallback(contenido) {
+        const ta = document.createElement("textarea");
+        ta.value = contenido;
+        ta.setAttribute("readonly", "readonly");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand("copy");
+        } catch (e) {
+            console.warn("AE360 FE: execCommand copy", e);
+        }
+        document.body.removeChild(ta);
+        return ok;
+    }
+
+    async copiarTextoPortapapeles(texto) {
+        const contenido = (texto || "").toString();
+        if (!contenido) {
+            return;
+        }
+        if (navigator.clipboard?.writeText) {
+            try {
+                await navigator.clipboard.writeText(contenido);
+                this.notification.add(_t("Copiado al portapapeles."), { type: "success" });
+                return;
+            } catch (e) {
+                console.warn("AE360 FE: clipboard API", e);
+            }
+        }
+        if (this._copiarTextoFallback(contenido)) {
+            this.notification.add(_t("Copiado al portapapeles."), { type: "success" });
+        } else {
+            this.notification.add(_t("No se pudo copiar. Seleccione el texto manualmente."), {
+                type: "warning",
+            });
+        }
+    }
+
+    _onEscapeModales(ev) {
+        if (ev.key !== "Escape") {
+            return;
+        }
+        if (this.state.modalDocumentos?.abierto) {
+            ev.preventDefault();
+            this.cerrarModalDocumentos();
+            return;
+        }
+        if (this.state.modalEmision?.abierto && !this.state.modalEmision.cargando) {
+            ev.preventDefault();
+            this.cerrarModalEmision();
+            return;
+        }
+        if (this.state.modalHtmlWafVisible) {
+            ev.preventDefault();
+            this.cerrarModalHtmlWafPrueba();
+            return;
+        }
+        if (this.state.modalPruebaConexionVisible) {
+            ev.preventDefault();
+            this.cerrarModalPruebaConexion();
+        }
+    }
+
+    cerrarModalDocumentos() {
+        this.state.modalDocumentos = estadoInicialModalDocumentos();
+    }
+
+    modalDocumentosCambiarPestana(pestana) {
+        this.state.modalDocumentos.pestana = pestana;
+    }
+
+    _aplicarDatosRespuestaHaciendaEnEstado(estadoDestino, datos) {
+        const payload = datos || {};
+        const filas = Array.isArray(payload.filas) ? payload.filas : [];
+        const textoRespuesta = (payload.texto_respuesta || "").trim();
+        const textoFormateado = (payload.texto_respuesta_formateado || textoRespuesta).trim();
+        estadoDestino.respuestaResumen = filas;
+        estadoDestino.tieneRespuestaResumen = filas.length > 0;
+        estadoDestino.xmlRespuesta = textoRespuesta;
+        estadoDestino.xmlRespuestaFormateado = textoFormateado || textoRespuesta;
+        estadoDestino.tieneXmlRespuesta = !!textoRespuesta;
+        estadoDestino.tieneRespuestaHacienda =
+            estadoDestino.tieneXmlRespuesta || estadoDestino.tieneRespuestaResumen;
+    }
+
+    async _cargarRespuestaHaciendaEnEstado(estadoDestino, moveId) {
+        try {
+            const datos = await this.orm.call(
+                "account.move",
+                "l10n_cr_fe_datos_respuesta_hacienda_panel",
+                [[moveId]],
+            );
+            this._aplicarDatosRespuestaHaciendaEnEstado(estadoDestino, datos);
+        } catch (e) {
+            console.warn("AE360 FE: datos respuesta Hacienda", e);
+            estadoDestino.respuestaResumen = [];
+            estadoDestino.tieneRespuestaResumen = false;
+            estadoDestino.tieneRespuestaHacienda = false;
+        }
+    }
+
+
+    async _cargarArtefactosFeEnModal(estadoDestino, moveId) {
+        const filas = await this.orm.read("account.move", [moveId], [
+            "l10n_cr_fe_pdf_factura_electronica",
+            "l10n_cr_fe_pdf_factura_electronica_nombre",
+            "l10n_cr_fe_xml_envio",
+            "l10n_cr_fe_consecutivo",
+            "l10n_cr_fe_clave",
+        ]);
+        const move = filas[0] || {};
+        const pdfB64 = (move.l10n_cr_fe_pdf_factura_electronica || "").trim();
+        const xmlEnvio = (move.l10n_cr_fe_xml_envio || "").trim();
+        let xmlEnvioFmt = xmlEnvio;
+        try {
+            if (xmlEnvio) {
+                xmlEnvioFmt = await this.orm.call("account.move", "l10n_cr_fe_formatear_xml", [xmlEnvio]);
+            }
+        } catch (e) {
+            console.warn("AE360 FE: formateo XML envío en servidor", e);
+            xmlEnvioFmt = formatearXmlLegible(xmlEnvio);
+        }
+        if (xmlEnvio && !xmlEnvioFmt.includes("\n")) {
+            xmlEnvioFmt = formatearXmlLegible(xmlEnvio);
+        }
+        await this._cargarRespuestaHaciendaEnEstado(estadoDestino, moveId);
+        const tituloFe = (move.l10n_cr_fe_consecutivo || "").trim();
+        estadoDestino.cargando = false;
+        estadoDestino.tienePdf = !!pdfB64;
+        estadoDestino.pdfDataUrl = pdfB64 ? `data:application/pdf;base64,${pdfB64}` : "";
+        estadoDestino.xmlEnvio = xmlEnvio;
+        estadoDestino.xmlEnvioFormateado = xmlEnvioFmt || xmlEnvio;
+        estadoDestino.tieneXmlEnvio = !!xmlEnvio;
+        if (tituloFe) {
+            estadoDestino.moveNameFe = tituloFe;
+        }
+        return move;
+    }
+
+    async abrirModalDocumentosEnviados(moveId, moveName = "", pestanaInicial = "pdf") {
+        if (!moveId) {
+            return;
+        }
+        const pestana = ["pdf", "xml_envio", "respuesta_hacienda"].includes(pestanaInicial)
+            ? pestanaInicial === "respuesta_resumen"
+                ? "respuesta_hacienda"
+                : pestanaInicial
+            : "pdf";
+        this.state.modalDocumentos = {
+            ...estadoInicialModalDocumentos(),
+            abierto: true,
+            moveId,
+            moveName: moveName || `#${moveId}`,
+            cargando: true,
+            pestana,
+        };
+        try {
+            await this._cargarArtefactosFeEnModal(this.state.modalDocumentos, moveId);
+            const xmlEnvio = this.state.modalDocumentos.xmlEnvio;
+            const pdfB64 = this.state.modalDocumentos.tienePdf;
+            const tieneRespuesta = this.state.modalDocumentos.tieneRespuestaHacienda;
+            if (pestana === "pdf" && !pdfB64 && xmlEnvio) {
+                this.state.modalDocumentos.pestana = "xml_envio";
+            } else if (pestana === "pdf" && !pdfB64 && tieneRespuesta) {
+                this.state.modalDocumentos.pestana = "respuesta_hacienda";
+            } else if (pestana === "xml_envio" && !xmlEnvio && tieneRespuesta) {
+                this.state.modalDocumentos.pestana = "respuesta_hacienda";
+            } else if (pestana === "respuesta_hacienda" && !tieneRespuesta && xmlEnvio) {
+                this.state.modalDocumentos.pestana = "xml_envio";
+            }
+            const activa2 = this.state.modalDocumentos.pestana;
+            const vacio =
+                (activa2 === "pdf" && !pdfB64) ||
+                (activa2 === "xml_envio" && !xmlEnvio) ||
+                (activa2 === "respuesta_hacienda" && !tieneRespuesta);
+            if (vacio) {
+                this.state.modalDocumentos.mensajeVacio = _t(
+                    "No hay archivo disponible para este comprobante."
+                );
+            }
+        } catch (e) {
+            console.error("AE360 FE: error cargando archivos del comprobante", e);
+            this.state.modalDocumentos.cargando = false;
+            this.state.modalDocumentos.mensajeVacio = _t(
+                "No se pudieron cargar los archivos del comprobante."
+            );
+            this.notification.add(this.state.modalDocumentos.mensajeVacio, { type: "danger" });
+        }
+    }
+
+    _delay(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async _animarPasosEmisionDesdeServidor(pasosServidor) {
+        let pasos = PASOS_EMISION_PLANTILLA.map((p) => ({ ...p, state: "pending", message: "" }));
+        this.state.modalEmision.pasos = pasos;
+        for (const pasoSrv of pasosServidor || []) {
+            const idx = pasos.findIndex((p) => p.id === pasoSrv.id);
+            if (idx < 0) {
+                continue;
+            }
+            pasos = pasos.map((p, i) =>
+                i === idx ? { ...p, state: "running", message: "" } : { ...p }
+            );
+            this.state.modalEmision.pasos = pasos;
+            await this._delay(180);
+            pasos = pasos.map((p, i) => (i === idx ? { ...pasoSrv } : { ...p }));
+            this.state.modalEmision.pasos = pasos;
+            if (pasoSrv.state === "error") {
+                break;
+            }
+            await this._delay(220);
+        }
+    }
+
+    async abrirModalEmision(moveId, moveName = "") {
+        if (!moveId || this.state.colaProcesando) {
+            return;
+        }
+        this.state.colaProcesando = true;
+        this.state.modalEmision = {
+            ...estadoInicialModalEmision(),
+            abierto: true,
+            moveId,
+            moveName: moveName || `#${moveId}`,
+            cargando: true,
+        };
+        try {
+            const resultado = await this.orm.call("account.move", "l10n_cr_fe_emitir_con_seguimiento", [
+                [moveId],
+            ]);
+            await this._animarPasosEmisionDesdeServidor(resultado.pasos || []);
+            this.state.modalEmision.terminado = true;
+            this.state.modalEmision.cargando = false;
+            this.state.modalEmision.exito = !!resultado.success;
+            this.state.modalEmision.mensajeError = resultado.mensaje_error || "";
+            const xmlEnvioRaw = resultado.xml_envio || "";
+            this.state.modalEmision.xmlEnvio = xmlEnvioRaw;
+            this.state.modalEmision.xmlEnvioFormateado = formatearXmlLegible(xmlEnvioRaw);
+            try {
+                if (xmlEnvioRaw) {
+                    this.state.modalEmision.xmlEnvioFormateado = await this.orm.call(
+                        "account.move",
+                        "l10n_cr_fe_formatear_xml",
+                        [xmlEnvioRaw]
+                    );
+                }
+            } catch (e) {
+                console.warn("AE360 FE: formateo XML emisión", e);
+            }
+            await this._cargarRespuestaHaciendaEnEstado(this.state.modalEmision, moveId);
+            this.state.modalEmision.tienePdf = !!(resultado.pdf_base64 || "");
+            this.state.modalEmision.pdfDataUrl = resultado.pdf_base64
+                ? `data:application/pdf;base64,${resultado.pdf_base64}`
+                : "";
+            if (resultado.consecutivo) {
+                this.state.modalEmision.moveName = `${moveName || ""} · ${resultado.consecutivo}`.replace(/^ · /, "");
+            }
+            if (resultado.success && this.state.modalEmision.tienePdf) {
+                this.state.modalEmision.pestana = "pdf";
+            } else if (resultado.success && this.state.modalEmision.tieneRespuestaHacienda) {
+                this.state.modalEmision.pestana = "respuesta_hacienda";
+            } else if (resultado.success && xmlEnvioRaw) {
+                this.state.modalEmision.pestana = "xml_envio";
+            }
+            await this._cargarDatos({ silent: true });
+        } catch (e) {
+            console.error("AE360 FE Dashboard: error emisión con seguimiento", e);
+            this.state.modalEmision.cargando = false;
+            this.state.modalEmision.terminado = true;
+            const msg =
+                e?.data?.message ||
+                e?.message ||
+                _t("No se pudo ejecutar el envío. Revise la configuración FE.");
+            this.state.modalEmision.pasos = [
+                {
+                    id: "error",
+                    label: _t("Error"),
+                    state: "error",
+                    message: typeof msg === "string" ? msg : String(msg),
+                },
+            ];
+            this.notification.add(_t("Error al enviar a Hacienda."), { type: "danger" });
+        } finally {
+            this.state.colaProcesando = false;
+        }
+    }
+
+    async devolverDocumentoACola(moveId) {
+        if (!moveId || this.state.colaProcesando) {
+            return;
+        }
+        this.state.colaProcesando = true;
+        try {
+            const accion = await this.orm.call("account.move", "action_l10n_cr_fe_devolver_a_cola", [[moveId]]);
+            this._mostrarResultadoAccionOdoo(accion);
+            await this._cargarDatos({ silent: true });
+        } catch (e) {
+            console.error("AE360 FE Dashboard: error devolviendo documento a cola", e);
+            this.notification.add(_t("No se pudo devolver el documento a la cola."), { type: "danger" });
+        } finally {
+            this.state.colaProcesando = false;
+        }
+    }
+
+    async procesarColaPendientesAhora() {
+        if (this.state.colaProcesando) {
+            return;
+        }
+        this.state.colaProcesando = true;
+        try {
+            const accion = await this.orm.call(
+                "ae360.fe.config.panel",
+                "procesar_cola_pendientes_dashboard",
+                [],
+            );
+            this._mostrarResultadoAccionOdoo(accion);
+            await this._cargarDatos({ silent: true });
+        } catch (e) {
+            console.error("AE360 FE Dashboard: error procesando cola pendientes", e);
+            this.notification.add(
+                _t("No se pudo procesar la cola de pendientes."),
+                { type: "danger" },
+            );
+        } finally {
+            this.state.colaProcesando = false;
+        }
     }
 
     /**
@@ -2163,6 +2615,181 @@ export class FEDashboard extends Component {
                 { type: "danger" },
             );
         }
+    }
+
+    // ── Filtros de tablas (barra tipo buscador Odoo) ─────────────────────────
+
+    filtroTablaBusqueda(tabla) {
+        return this.state.filtrosTablas[tabla]?.busqueda || "";
+    }
+
+    filtroTablaActivo(tabla) {
+        const f = this.state.filtrosTablas[tabla];
+        if (!f) {
+            return false;
+        }
+        return Boolean((f.busqueda || "").trim() || f.estado);
+    }
+
+    filtroEstadoEsActivo(tabla, estado) {
+        return (this.state.filtrosTablas[tabla]?.estado || "") === estado;
+    }
+
+    opcionesFiltroEstadoTabla(tabla) {
+        const valores = FILTROS_ESTADO_POR_TABLA[tabla] || [""];
+        return valores.map((valor) => ({
+            valor,
+            etiqueta:
+                valor === ""
+                    ? _t("Todos")
+                    : tabla === "hacienda"
+                      ? valor === "OK"
+                          ? _t("Operativo")
+                          : _t("Con fallas")
+                      : this.estadoLabel(valor),
+        }));
+    }
+
+    alCambiarFiltroTabla(tabla, ev) {
+        if (!this.state.filtrosTablas[tabla]) {
+            return;
+        }
+        this.state.filtrosTablas[tabla].busqueda = ev.target.value;
+    }
+
+    activarFiltroEstadoTabla(tabla, estado) {
+        if (!this.state.filtrosTablas[tabla]) {
+            return;
+        }
+        this.state.filtrosTablas[tabla].estado = estado;
+    }
+
+    limpiarFiltroTabla(tabla) {
+        if (!this.state.filtrosTablas[tabla]) {
+            return;
+        }
+        this.state.filtrosTablas[tabla].busqueda = "";
+        this.state.filtrosTablas[tabla].estado = "";
+    }
+
+    _filtrarItemsTabla(items, filtros, camposBusquedaFn, campoEstadoFn) {
+        const lista = items || [];
+        if (!filtros) {
+            return lista;
+        }
+        const busqueda = (filtros.busqueda || "").trim().toLowerCase();
+        const estado = filtros.estado || "";
+        return lista.filter((item) => {
+            if (estado && campoEstadoFn(item) !== estado) {
+                return false;
+            }
+            if (!busqueda) {
+                return true;
+            }
+            const campos = camposBusquedaFn(item);
+            return campos.some((c) => String(c ?? "").toLowerCase().includes(busqueda));
+        });
+    }
+
+    itemsColaFiltrados() {
+        return this._filtrarItemsTabla(
+            this.state.estadoColas.items,
+            this.state.filtrosTablas.colas,
+            (item) => [item.partner, item.name, item.consecutivo, item.clave, item.mensaje],
+            (item) => item.estado || "",
+        );
+    }
+
+    ultimosEnviadosFiltrados() {
+        return this._filtrarItemsTabla(
+            this.state.ultimosEnviados,
+            this.state.filtrosTablas.enviados,
+            (item) => [
+                item.partner_id?.[1],
+                item.name,
+                item.l10n_cr_fe_mensaje_hacienda,
+                item.l10n_cr_fe_tipo_comprobante,
+            ],
+            (item) => item.l10n_cr_fe_estado || "",
+        );
+    }
+
+    ultimosRecibidosFiltrados() {
+        return this._filtrarItemsTabla(
+            this.state.ultimosRecibidos,
+            this.state.filtrosTablas.recibidos,
+            (item) => [item.partner_id?.[1], item.name, item.l10n_cr_fe_tipo_comprobante],
+            (item) => item.l10n_cr_fe_estado || "",
+        );
+    }
+
+    erroresFrecuentesFiltrados() {
+        return this._filtrarItemsTabla(
+            this.state.erroresFrecuentes,
+            this.state.filtrosTablas.errores,
+            (item) => [item.partner, item.name, item.consecutivo, item.clave, item.mensaje],
+            (item) => item.estado || "",
+        );
+    }
+
+    erroresResumenFiltrados() {
+        return this._filtrarItemsTabla(
+            this.state.erroresResumen,
+            this.state.filtrosTablas.errores_resumen,
+            (item) => [item.mensaje, item.estado],
+            (item) => item.estado || "",
+        );
+    }
+
+    entornosHaciendaFiltrados() {
+        const items = this.state.estadoHacienda.entornos || [];
+        const filtros = this.state.filtrosTablas.hacienda;
+        const busqueda = (filtros?.busqueda || "").trim().toLowerCase();
+        const estadoFiltro = filtros?.estado || "";
+        return items.filter((ent) => {
+            if (estadoFiltro === "OK" && ent.estado !== "OK") {
+                return false;
+            }
+            if (estadoFiltro === "ERROR" && ent.estado === "OK") {
+                return false;
+            }
+            if (!busqueda) {
+                return true;
+            }
+            return [ent.nombre, ent.estado, ent.ultima_actualizacion].some((c) =>
+                String(c ?? "").toLowerCase().includes(busqueda),
+            );
+        });
+    }
+
+    _conteoFiltradoTabla(tabla) {
+        const map = {
+            colas: () => this.itemsColaFiltrados().length,
+            enviados: () => this.ultimosEnviadosFiltrados().length,
+            recibidos: () => this.ultimosRecibidosFiltrados().length,
+            errores: () => this.erroresFrecuentesFiltrados().length,
+            errores_resumen: () => this.erroresResumenFiltrados().length,
+            hacienda: () => this.entornosHaciendaFiltrados().length,
+        };
+        return map[tabla] ? map[tabla]() : 0;
+    }
+
+    mensajeConteoFiltroTabla(tabla, total) {
+        if (!this.filtroTablaActivo(tabla)) {
+            return "";
+        }
+        const filtrados = this._conteoFiltradoTabla(tabla);
+        if (filtrados === total) {
+            return "";
+        }
+        return _t("%s de %s", filtrados, total);
+    }
+
+    mensajeVacioTablaFiltrada(tabla, total, mensajeSinDatos) {
+        if (total > 0 && this.filtroTablaActivo(tabla) && this._conteoFiltradoTabla(tabla) === 0) {
+            return _t("Ningún registro coincide con los filtros activos.");
+        }
+        return mensajeSinDatos;
     }
 
     estadoLabel(estado) {

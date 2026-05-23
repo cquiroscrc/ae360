@@ -15,9 +15,17 @@ from zoneinfo import ZoneInfo
 from odoo import _, fields
 from odoo.exceptions import UserError
 
+from odoo.addons.ae360_fe.models.l10n_cr_ubicacion import (
+    codigo_xml_canton_cr,
+    codigo_xml_distrito_cr,
+    codigo_xml_provincia_cr,
+)
+
 from .decimal_hacienda_cr import formato_monto_xml_cr
 from .hacienda_client import HaciendaClient
 from .key_generator import KeyGenerator
+from .linea_detalle_comprobante_v44 import agregar_impuestos_y_cierre_linea_detalle
+from .comprobante_xml_cierre_v44 import agregar_nodo_otros_comprobante
 from .xml_signer import XMLSigner
 
 _logger = logging.getLogger(__name__)
@@ -31,6 +39,7 @@ _CONFIG_TIPO_COMPROBANTE: dict[str, dict[str, Any]] = {
         "etiqueta_resumen": "ResumenFactura",
         "requiere_referencia": False,
         "actividad_emisor_obligatoria": True,
+        "tipo_validacion_fe": "FE",
     },
     "02": {
         "etiqueta_raiz": "NotaDebitoElectronica",
@@ -38,6 +47,7 @@ _CONFIG_TIPO_COMPROBANTE: dict[str, dict[str, Any]] = {
         "etiqueta_resumen": "ResumenFactura",
         "requiere_referencia": True,
         "actividad_emisor_obligatoria": False,
+        "tipo_validacion_fe": "ND",
     },
     "03": {
         "etiqueta_raiz": "NotaCreditoElectronica",
@@ -45,10 +55,28 @@ _CONFIG_TIPO_COMPROBANTE: dict[str, dict[str, Any]] = {
         "etiqueta_resumen": "ResumenFactura",
         "requiere_referencia": True,
         "actividad_emisor_obligatoria": False,
+        "tipo_validacion_fe": "NC",
+    },
+    # Referencia para emisión futura (misma función de línea de detalle).
+    "04": {
+        "etiqueta_raiz": "TiqueteElectronico",
+        "namespace": "https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/tiqueteElectronico",
+        "etiqueta_resumen": "ResumenFactura",
+        "requiere_referencia": False,
+        "actividad_emisor_obligatoria": True,
+        "tipo_validacion_fe": "TE",
+    },
+    "08": {
+        "etiqueta_raiz": "FacturaElectronicaCompra",
+        "namespace": "https://cdn.comprobanteselectronicos.go.cr/xml-schemas/v4.4/facturaElectronicaCompra",
+        "etiqueta_resumen": "ResumenFactura",
+        "requiere_referencia": False,
+        "actividad_emisor_obligatoria": False,
+        "tipo_validacion_fe": "FEC",
     },
 }
 
-_TIPOS_EMISION_AUTOMATICA = frozenset(_CONFIG_TIPO_COMPROBANTE.keys())
+_TIPOS_EMISION_AUTOMATICA = frozenset({"01", "02", "03"})
 
 _ESTADOS_FE_SIN_REEMISION = frozenset({"aceptado", "aceptado_par", "enviado", "procesando", "rechazado"})
 
@@ -75,9 +103,9 @@ def _ubicacion_xml(
     otras_senas: str,
 ) -> None:
     ubicacion = ET.SubElement(padre, "Ubicacion")
-    _subelemento_texto(ubicacion, "Provincia", str(int(provincia)))
-    _subelemento_texto(ubicacion, "Canton", str(int(canton)).zfill(2))
-    _subelemento_texto(ubicacion, "Distrito", str(int(distrito)).zfill(2))
+    _subelemento_texto(ubicacion, "Provincia", codigo_xml_provincia_cr(provincia))
+    _subelemento_texto(ubicacion, "Canton", codigo_xml_canton_cr(canton))
+    _subelemento_texto(ubicacion, "Distrito", codigo_xml_distrito_cr(distrito))
     if barrio and len(barrio.strip()) >= 5:
         _subelemento_texto(ubicacion, "Barrio", barrio.strip()[:50])
     senas = (otras_senas or "").strip()
@@ -136,19 +164,6 @@ def _receptor_xml(partner) -> ET.Element:
     return receptor
 
 
-def _impuesto_linea_xml(monto_impuesto: Decimal, impuesto) -> ET.Element:
-    nodo = ET.Element("Impuesto")
-    codigo = (impuesto.l10n_cr_codigo_impuesto or "01").strip()
-    _subelemento_texto(nodo, "Codigo", codigo)
-    if codigo in ("01", "07"):
-        tarifa_cod = (impuesto.l10n_cr_codigo_tarifa or "08").strip()
-        _subelemento_texto(nodo, "CodigoTarifaIVA", tarifa_cod)
-        porcentaje = Decimal(str(impuesto.amount))
-        _subelemento_texto(nodo, "Tarifa", formato_monto_xml_cr(abs(porcentaje)))
-    _subelemento_texto(nodo, "Monto", formato_monto_xml_cr(monto_impuesto))
-    return nodo
-
-
 def _fecha_a_datetime_cr(fecha_base) -> datetime:
     if isinstance(fecha_base, datetime):
         return (
@@ -205,7 +220,8 @@ def _informacion_referencia_xml(movimiento, documento_origen) -> ET.Element:
     return referencia
 
 
-def _agregar_condicion_y_medio_pago(raiz: ET.Element, movimiento, fecha_base) -> None:
+def _agregar_condicion_venta(raiz: ET.Element, movimiento, fecha_base) -> None:
+    """CondicionVenta / PlazoCredito en raíz (antes de DetalleServicio), según XSD v4.4."""
     condicion = (movimiento.l10n_cr_condicion_venta or "01").strip()[:2]
     _subelemento_texto(raiz, "CondicionVenta", condicion)
     if condicion in ("02", "10"):
@@ -221,8 +237,12 @@ def _agregar_condicion_y_medio_pago(raiz: ET.Element, movimiento, fecha_base) ->
         else:
             plazo = 30
         _subelemento_texto(raiz, "PlazoCredito", str(plazo))
+
+
+def _agregar_medio_pago_resumen(resumen: ET.Element, movimiento) -> None:
+    """MedioPago es hijo de ResumenFactura (antes de TotalComprobante), no del documento raíz."""
     medio = (movimiento.l10n_cr_medio_pago or "01").strip()[:2]
-    nodo_medio = ET.SubElement(raiz, "MedioPago")
+    nodo_medio = ET.SubElement(resumen, "MedioPago")
     _subelemento_texto(nodo_medio, "TipoMedioPago", medio)
 
 
@@ -274,17 +294,17 @@ def _construir_detalle_y_resumen(raiz: ET.Element, movimiento, config: dict[str,
                 _subelemento_texto(desc, "NaturalezaDescuento", "Descuento comercial"[:80])
         _subelemento_texto(linea_xml, "SubTotal", formato_monto_xml_cr(subtotal))
         _subelemento_texto(linea_xml, "BaseImponible", formato_monto_xml_cr(subtotal))
-        impuestos_linea = linea.tax_ids.filtered(lambda t: t.amount_type != "group")
-        if not impuestos_linea:
-            raise UserError(_("La línea «%s» no tiene impuestos configurados.") % linea.name)
-        impuesto_principal = impuestos_linea[0]
-        monto_iva_linea = _monto_positivo(Decimal(str(linea.price_total)) - Decimal(str(linea.price_subtotal)))
-        linea_xml.append(_impuesto_linea_xml(monto_iva_linea, impuesto_principal))
+        impuesto_neto_linea = agregar_impuestos_y_cierre_linea_detalle(
+            linea_xml,
+            linea,
+            subtotal,
+            tipo_validacion_fe=config.get("tipo_validacion_fe") or "FE",
+        )
         if plantilla.type == "service":
             total_serv_gravado += subtotal
         else:
             total_merc_gravada += subtotal
-        total_impuesto += monto_iva_linea
+        total_impuesto += impuesto_neto_linea
 
     total_gravado = total_serv_gravado + total_merc_gravada
     total_venta = total_gravado
@@ -305,6 +325,7 @@ def _construir_detalle_y_resumen(raiz: ET.Element, movimiento, config: dict[str,
     _subelemento_texto(resumen, "TotalVentaNeta", formato_monto_xml_cr(total_venta_neta))
     if total_impuesto > 0:
         _subelemento_texto(resumen, "TotalImpuesto", formato_monto_xml_cr(total_impuesto))
+    _agregar_medio_pago_resumen(resumen, movimiento)
     _subelemento_texto(resumen, "TotalComprobante", formato_monto_xml_cr(total_comprobante))
 
 
@@ -330,19 +351,32 @@ def _construir_xml_comprobante_sin_firmar(movimiento) -> tuple[bytes, str, str, 
                 % etiqueta
             )
 
-    numero_secuencial = int(compania.sudo()._l10n_cr_fe_next_sequence(tipo_doc))
     fecha_base = movimiento.invoice_date or movimiento.date or fields.Date.context_today(movimiento)
     fecha_cr = _fecha_a_datetime_cr(fecha_base)
-    generador = KeyGenerator()
-    clave, consecutivo = generador.generar(
-        _solo_digitos(compania.vat or ""),
-        tipo_doc,
-        numero_secuencial,
-        fecha=fecha_cr,
-        sucursal=int(compania.l10n_cr_fe_sucursal or 1),
-        terminal=int(compania.l10n_cr_fe_terminal or 1),
-        tipo_cedula_emisor=compania.l10n_cr_fe_cedula_tipo or "02",
+    # Reutilizar solo si ya hay clave/consecutivo persistidos sin XML de envío (p. ej. datos
+    # previos al savepoint transaccional o rechazo sin llegar a guardar el XML).
+    clave_existente = (movimiento.l10n_cr_fe_clave or "").strip()
+    consecutivo_existente = (movimiento.l10n_cr_fe_consecutivo or "").strip()
+    reutilizar_consecutivo = bool(
+        clave_existente
+        and consecutivo_existente
+        and not (movimiento.l10n_cr_fe_xml_envio or "").strip()
     )
+    if reutilizar_consecutivo:
+        clave = clave_existente
+        consecutivo = consecutivo_existente
+    else:
+        numero_secuencial = int(compania.sudo()._l10n_cr_fe_next_sequence(tipo_doc))
+        generador = KeyGenerator()
+        clave, consecutivo = generador.generar(
+            _solo_digitos(compania.vat or ""),
+            tipo_doc,
+            numero_secuencial,
+            fecha=fecha_cr,
+            sucursal=int(compania.l10n_cr_fe_sucursal or 1),
+            terminal=int(compania.l10n_cr_fe_terminal or 1),
+            tipo_cedula_emisor=compania.l10n_cr_fe_cedula_tipo or "02",
+        )
     fecha_emision_iso = fecha_cr.isoformat(timespec="seconds")
 
     etiqueta_raiz = config["etiqueta_raiz"]
@@ -362,10 +396,11 @@ def _construir_xml_comprobante_sin_firmar(movimiento) -> tuple[bytes, str, str, 
     _subelemento_texto(raiz, "FechaEmision", fecha_emision_iso)
     raiz.append(_emisor_xml(compania, partner_compania))
     raiz.append(_receptor_xml(partner))
-    _agregar_condicion_y_medio_pago(raiz, movimiento, fecha_base)
+    _agregar_condicion_venta(raiz, movimiento, fecha_base)
+    _construir_detalle_y_resumen(raiz, movimiento, config)
     if config["requiere_referencia"]:
         raiz.append(_informacion_referencia_xml(movimiento, _movimiento_documento_referencia(movimiento)))
-    _construir_detalle_y_resumen(raiz, movimiento, config)
+    agregar_nodo_otros_comprobante(raiz, movimiento)
 
     xml_bytes = ET.tostring(raiz, encoding="utf-8", xml_declaration=True)
     if not xml_bytes.startswith(b"<?xml"):
@@ -396,129 +431,10 @@ def emitir_factura_electronica_venta_pagada(movimiento) -> None:
         return
     if movimiento.l10n_cr_fe_estado in _ESTADOS_FE_SIN_REEMISION:
         return
-    if not _tipo_comprobante_soportado_en_movimiento(movimiento):
-        movimiento.write(
-            {
-                "l10n_cr_fe_estado": "error",
-                "l10n_cr_fe_mensaje_hacienda": _(
-                    "Emisión automática: tipo de comprobante o tipo de documento Odoo no compatible."
-                ),
-            }
-        )
-        return
-    errores = []
-    if not (compania.vat or "").strip():
-        errores.append(_("La compañía no tiene NIT/cédula."))
-    if not compania.l10n_cr_fe_usuario_atv or not compania.l10n_cr_fe_contrasena_atv:
-        errores.append(_("Faltan credenciales ATV en la compañía."))
-    if not compania._l10n_cr_fe_certificado_raw_para_crypto() or not compania.l10n_cr_fe_pin_certificado:
-        errores.append(_("Falta certificado .p12 o PIN en la compañía."))
-    if errores:
-        movimiento.write(
-            {
-                "l10n_cr_fe_estado": "error",
-                "l10n_cr_fe_mensaje_hacienda": "\n".join(errores),
-            }
-        )
-        return
 
-    movimiento.write({"l10n_cr_fe_estado": "en_cola", "l10n_cr_fe_mensaje_hacienda": ""})
-    try:
-        movimiento._l10n_cr_fe_generar_pdf_correo_tras_publicacion()
-    except Exception:  # noqa: BLE001
-        _logger.debug("PDF FE al emitir: se omite error previo", exc_info=True)
+    from .emision_fe_seguimiento import emitir_factura_electronica_venta_pagada_con_seguimiento
 
-    try:
-        xml_sin_firma, clave, consecutivo, fecha_emision_iso, etiqueta_raiz = (
-            _construir_xml_comprobante_sin_firmar(movimiento)
-        )
-    except UserError as exc:
-        movimiento.write({"l10n_cr_fe_estado": "error", "l10n_cr_fe_mensaje_hacienda": str(exc)})
-        return
-    except Exception as exc:  # noqa: BLE001
-        _logger.exception("ae360_fe: error construyendo XML FE")
-        movimiento.write({"l10n_cr_fe_estado": "error", "l10n_cr_fe_mensaje_hacienda": str(exc)})
-        return
-
-    if compania.l10n_cr_fe_validar_xml_xsd:
-        try:
-            from lxml.etree import DocumentInvalid, XMLSyntaxError
-
-            from odoo.addons.ae360_fe.cr_fe_services.xsd_validator import validar_xml_contra_xsd_por_raiz
-
-            contexto = movimiento.env["ae360.fe.validacion.contexto"].construir_contexto_validacion_fe_v44()
-            validar_xml_contra_xsd_por_raiz(
-                xml_sin_firma,
-                etiqueta_raiz,
-                obligatorio=True,
-                contexto_validacion_fe=contexto,
-            )
-        except FileNotFoundError as exc:
-            movimiento.write(
-                {
-                    "l10n_cr_fe_estado": "error",
-                    "l10n_cr_fe_mensaje_hacienda": str(exc),
-                }
-            )
-            return
-        except (DocumentInvalid, XMLSyntaxError, ValueError) as exc:
-            movimiento.write(
-                {
-                    "l10n_cr_fe_estado": "error",
-                    "l10n_cr_fe_mensaje_hacienda": _("Validación XSD / reglas Hacienda: %s") % exc,
-                }
-            )
-            return
-
-    try:
-        p12_bytes = compania.env["res.company"]._l10n_cr_fe_certificado_p12_bytes(
-            compania._l10n_cr_fe_certificado_raw_para_crypto(),
-        )
-        firmador = XMLSigner.from_p12_bytes(
-            p12_bytes,
-            compania.l10n_cr_fe_pin_certificado,
-        )
-        xml_firmado = firmador.firmar(xml_sin_firma)
-        xml_b64 = XMLSigner.a_base64(xml_firmado)
-    except Exception as exc:  # noqa: BLE001
-        movimiento.write(
-            {
-                "l10n_cr_fe_estado": "error",
-                "l10n_cr_fe_mensaje_hacienda": _("Error al firmar el XML: %s") % exc,
-            }
-        )
-        return
-
-    cliente = HaciendaClient(
-        usuario=compania.l10n_cr_fe_usuario_atv,
-        contrasena=compania.l10n_cr_fe_contrasena_atv,
-        ambiente=compania.l10n_cr_fe_ambiente,
-        timeout=int(compania.l10n_cr_fe_timeout or 30),
-        cookie_header=compania.l10n_cr_fe_waf_cookie,
+    origen = movimiento.env.context.get("l10n_cr_fe_log_origen") or _("Emisión automática")
+    emitir_factura_electronica_venta_pagada_con_seguimiento(
+        movimiento.with_context(l10n_cr_fe_log_origen=origen)
     )
-    partner = movimiento.partner_id.commercial_partner_id
-    receptor_tipo = (partner.l10n_cr_cedula_tipo or "02").strip()[:2]
-    receptor_numero = _solo_digitos(partner.vat or "")
-    respuesta = cliente.enviar(
-        clave=clave,
-        fecha_emision=fecha_emision_iso,
-        emisor_cedula_tipo=compania.l10n_cr_fe_cedula_tipo or "02",
-        emisor_cedula_numero=_solo_digitos(compania.vat or ""),
-        receptor_cedula_tipo=receptor_tipo,
-        receptor_cedula_numero=receptor_numero,
-        xml_b64=xml_b64,
-        move_factura=movimiento,
-        xml_texto_envio_hacienda=xml_firmado,
-    )
-    valores: dict[str, Any] = {
-        "l10n_cr_fe_clave": clave,
-        "l10n_cr_fe_consecutivo": consecutivo,
-        "l10n_cr_fe_fecha_envio": fields.Datetime.now(),
-    }
-    if respuesta.exitoso:
-        valores["l10n_cr_fe_estado"] = "enviado"
-        valores["l10n_cr_fe_mensaje_hacienda"] = (respuesta.mensaje_hacienda or "")[:10000]
-    else:
-        valores["l10n_cr_fe_estado"] = "rechazado"
-        valores["l10n_cr_fe_mensaje_hacienda"] = (respuesta.mensaje_hacienda or _("Rechazado por Hacienda."))[:10000]
-    movimiento.write(valores)

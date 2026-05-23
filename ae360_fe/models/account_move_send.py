@@ -20,6 +20,10 @@ class AccountMoveSend(models.AbstractModel):
         bytes_pdf = adjunto_pdf.get("raw")
         if not bytes_pdf:
             return
+        clave = (invoice.l10n_cr_fe_clave or "").strip()
+        if len(clave) == 50:
+            adjunto_pdf["name"] = f"{clave}.pdf"
+            invoice_data["pdf_attachment_values"] = adjunto_pdf
         try:
             invoice.l10n_cr_fe_guardar_pdf_representacion(bytes_pdf)
         except Exception:  # noqa: BLE001

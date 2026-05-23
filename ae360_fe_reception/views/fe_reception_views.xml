@@ -85,7 +85,7 @@
                 </header>
                 <sheet>
                     <!-- Plazo Hacienda ya vencido (histórico o carga tardía) -->
-                    <div class="alert alert-danger"
+                    <div class="alert alert-danger" role="alert"
                          invisible="estado not in ['nuevo', 'borrador'] or dias_para_responder >= 0">
                         <strong>Plazo vencido:</strong>
                         La fecha límite para aceptar o rechazar ante Hacienda fue el
@@ -99,7 +99,7 @@
                         Si debe regularizar la operación, coordine con el proveedor y su asesor tributario.
                     </div>
                     <!-- Alerta solo si quedan 0, 1 o 2 días (plazo próximo) -->
-                    <div class="alert alert-warning"
+                    <div class="alert alert-warning" role="alert"
                          invisible="estado not in ['nuevo', 'borrador'] or dias_para_responder &lt; 0 or dias_para_responder > 2">
                         <strong>Atención — plazo próximo:</strong>
                         Debe aceptar o rechazar ante Hacienda antes del
@@ -109,7 +109,7 @@
                         día(s) para responder.
                         Sin respuesta oportuna, puede afectarse el crédito fiscal.
                     </div>
-                    <div class="alert alert-info"
+                    <div class="alert alert-info" role="status"
                          invisible="xml_comprobante">
                         <strong>Resumen API detectado:</strong> Hacienda reportó este documento
                         en <field name="api_sync_at" readonly="1" nolabel="1"/>, pero el API
@@ -117,7 +117,7 @@
                         "Subir XML manualmente" para crear la factura de proveedor y responder
                         a Hacienda.
                     </div>
-                    <div class="alert alert-success"
+                    <div class="alert alert-success" role="status"
                          invisible="not auto_respuesta_aplicada">
                         <strong>Auto-respuesta aplicada:</strong>
                         <field name="auto_respuesta_politica" readonly="1" nolabel="1"/>

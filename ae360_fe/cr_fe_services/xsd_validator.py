@@ -55,6 +55,64 @@ def etiqueta_raiz_xml(xml_bytes: bytes) -> str:
     return etree.QName(raiz).localname
 
 
+def _documento_xml_lxml(xml_bytes: bytes):
+    from lxml import etree
+
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
+    return etree.fromstring(xml_bytes, parser)
+
+
+def _resolver_ruta_xsd(nombre_raiz: str, *, obligatorio: bool = True) -> str | None:
+    nombre_xsd = MAPA_RAIZ_ARCHIVO_XSD.get(nombre_raiz)
+    if not nombre_xsd:
+        if obligatorio:
+            raise ValueError(
+                f"No hay esquema XSD v4.4 mapeado para la raíz XML «{nombre_raiz}»."
+            )
+        _log.debug("Validación XSD omitida: raíz «%s» sin mapeo.", nombre_raiz)
+        return None
+    ruta = ruta_esquema_v44(nombre_xsd)
+    if not os.path.isfile(ruta):
+        if obligatorio:
+            raise FileNotFoundError(nombre_xsd)
+        _log.debug("Validación XSD omitida: no existe %s.", ruta)
+        return None
+    return os.path.abspath(ruta)
+
+
+def validar_esquema_xsd_comprobante_v44(
+    xml_bytes: bytes,
+    nombre_raiz: str,
+    *,
+    obligatorio: bool = True,
+) -> None:
+    """Valida la estructura XSD (incluye «Signature»). Usar sobre el XML ya firmado."""
+    ruta = _resolver_ruta_xsd(nombre_raiz, obligatorio=obligatorio)
+    if not ruta:
+        return
+    esquema = _cargar_xml_schema(ruta)
+    documento = _documento_xml_lxml(xml_bytes)
+    esquema.assertValid(documento)
+
+
+def validar_reglas_hacienda_comprobante_v44(
+    xml_bytes: bytes,
+    nombre_raiz: str,
+    *,
+    contexto_validacion_fe: ContextoValidacionFeV44 | None = None,
+) -> None:
+    """Reglas de negocio Hacienda v4.4 (no exige firma). Usar antes de firmar."""
+    if nombre_raiz not in raices_validacion_comprobante_v44:
+        return
+    if contexto_validacion_fe is None:
+        raise ValueError(
+            f"Se requiere contexto_validacion_fe para validar reglas Hacienda de «{nombre_raiz}». "
+            "Use ae360.fe.validacion.contexto.construir_contexto_validacion_fe_v44()."
+        )
+    documento = _documento_xml_lxml(xml_bytes)
+    aplicar_todas_validaciones_hacienda_v44(documento, contexto_validacion_fe)
+
+
 def validar_xml_contra_xsd_por_raiz(
     xml_bytes: bytes,
     nombre_raiz: str,
@@ -71,33 +129,16 @@ def validar_xml_contra_xsd_por_raiz(
     :raises FileNotFoundError: si falta el archivo XSD y ``obligatorio`` es True.
     :raises lxml.etree.DocumentInvalid: si el XML no cumple el esquema.
     """
-    nombre_xsd = MAPA_RAIZ_ARCHIVO_XSD.get(nombre_raiz)
-    if not nombre_xsd:
-        if obligatorio:
-            raise ValueError(
-                f"No hay esquema XSD v4.4 mapeado para la raíz XML «{nombre_raiz}»."
-            )
-        _log.debug("Validación XSD omitida: raíz «%s» sin mapeo.", nombre_raiz)
-        return
-    ruta = ruta_esquema_v44(nombre_xsd)
-    if not os.path.isfile(ruta):
-        if obligatorio:
-            raise FileNotFoundError(nombre_xsd)
-        _log.debug("Validación XSD omitida: no existe %s.", ruta)
-        return
-    from lxml import etree
-
-    esquema = _cargar_xml_schema(os.path.abspath(ruta))
-    parser = etree.XMLParser(resolve_entities=False, no_network=True)
-    documento = etree.fromstring(xml_bytes, parser)
-    esquema.assertValid(documento)
-    if nombre_raiz in raices_validacion_comprobante_v44:
-        if contexto_validacion_fe is None:
-            raise ValueError(
-                f"Se requiere contexto_validacion_fe para validar reglas Hacienda de «{nombre_raiz}». "
-                "Use ae360.fe.validacion.contexto.construir_contexto_validacion_fe_v44()."
-            )
-        aplicar_todas_validaciones_hacienda_v44(documento, contexto_validacion_fe)
+    validar_esquema_xsd_comprobante_v44(
+        xml_bytes,
+        nombre_raiz,
+        obligatorio=obligatorio,
+    )
+    validar_reglas_hacienda_comprobante_v44(
+        xml_bytes,
+        nombre_raiz,
+        contexto_validacion_fe=contexto_validacion_fe,
+    )
 
 
 def validar_xml_auto_por_contenido(

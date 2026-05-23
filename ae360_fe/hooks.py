@@ -360,6 +360,38 @@ def asegurar_xmlids_menu_app_ae360_fe(env):
     _asegurar("menu_ae360_fe_nav_config_fe", por_nombre.get("Configuración FE"))
 
 
+def eliminar_asistente_sincronizacion_hacienda_obsoleto(env):
+    """Quita menú, acción y vista del asistente combinado XSD+forma (sustituido por dos wizards)."""
+    modulo = "ae360_fe"
+    entradas = [
+        ("menu_fe_sincronizacion_hacienda_xsd", "ir.ui.menu"),
+        ("action_ae360_fe_sincronizacion_hacienda_wizard", "ir.actions.act_window"),
+        ("view_ae360_fe_sincronizacion_hacienda_wizard_form", "ir.ui.view"),
+    ]
+    Datos = env["ir.model.data"].sudo()
+    for nombre_xml, modelo in entradas:
+        datos = Datos.search(
+            [
+                ("module", "=", modulo),
+                ("name", "=", nombre_xml),
+                ("model", "=", modelo),
+            ],
+            limit=1,
+        )
+        if not datos:
+            continue
+        registro = env[modelo].sudo().browse(datos.res_id)
+        datos.unlink()
+        if registro.exists():
+            registro.unlink()
+        _logger.info(
+            "ae360_fe: eliminado obsoleto %s.%s (%s).",
+            modulo,
+            nombre_xml,
+            modelo,
+        )
+
+
 def post_init_hook(env):
     """Instalación inicial del módulo.
 
@@ -373,3 +405,4 @@ def post_init_hook(env):
     renombrar_entrada_raiz_settings(env)
     corregir_menus_raiz_abrian_instalador(env)
     asegurar_xmlids_menu_app_ae360_fe(env)
+    eliminar_asistente_sincronizacion_hacienda_obsoleto(env)

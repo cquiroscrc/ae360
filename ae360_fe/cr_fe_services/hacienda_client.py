@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import logging
 import time
 from dataclasses import dataclass
@@ -70,6 +71,65 @@ _CONFIG = {
         "comprobantes": "/recepcion/v1/comprobantes",
     },
 }
+
+
+# Códigos Mensaje / EstadoMensaje en XML MensajeHacienda y respuestas resumidas de la API.
+_ETIQUETAS_CODIGO_MENSAJE_HACIENDA = {
+    "1": "Aceptado",
+    "2": "En procesamiento",
+    "3": "Rechazado",
+}
+
+_ETIQUETAS_IND_ESTADO_API = {
+    "recibido": "Recibido (pendiente de procesar)",
+    "procesando": "En procesamiento",
+    "aceptado": "Aceptado",
+    "rechazado": "Rechazado",
+    "no_encontrado": "No encontrado en Hacienda",
+    "timeout": "Timeout de red",
+    "sin_conexion": "Sin conexión",
+    "error_hacienda": "Error de Hacienda",
+}
+
+
+def normalizar_ind_estado_hacienda(valor: str) -> str:
+    return (valor or "").strip().lower()
+
+
+def mapear_ind_estado_hacienda_a_fe(ind_estado: str) -> str:
+    """Mapea ind-estado / indEstado del API de recepción al estado interno Odoo."""
+    ind = normalizar_ind_estado_hacienda(ind_estado)
+    return {
+        "recibido": "procesando",
+        "procesando": "procesando",
+        "aceptado": "aceptado",
+        "rechazado": "rechazado",
+    }.get(ind, "enviado" if ind else "")
+
+
+def etiqueta_ind_estado_hacienda(ind_estado: str) -> str:
+    ind = normalizar_ind_estado_hacienda(ind_estado)
+    if ind in _ETIQUETAS_IND_ESTADO_API:
+        return _ETIQUETAS_IND_ESTADO_API[ind]
+    codigo = str(ind_estado or "").strip()
+    return _ETIQUETAS_CODIGO_MENSAJE_HACIENDA.get(codigo, codigo)
+
+
+def etiqueta_codigo_mensaje_hacienda(valor: str) -> str:
+    v = str(valor or "").strip()
+    if v in _ETIQUETAS_CODIGO_MENSAJE_HACIENDA:
+        return f"{v} — {_ETIQUETAS_CODIGO_MENSAJE_HACIENDA[v]}"
+    return v
+
+
+def decodificar_respuesta_xml_hacienda_b64(texto_b64: str) -> str:
+    raw = (texto_b64 or "").strip()
+    if not raw:
+        return ""
+    try:
+        return base64.b64decode(raw).decode("utf-8", errors="replace").strip()
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _texto_parece_html_bloqueo(texto: str) -> bool:
@@ -706,6 +766,8 @@ class RespuestaHacienda:
     estado_http: int = 0
     raw: Any = None
     texto_cuerpo_http: str = ""
+    ind_estado: str = ""
+    respuesta_xml_b64: str = ""
 
 
 @dataclass
@@ -874,6 +936,9 @@ class HaciendaClient:
         texto = (resp.text or "")[:2000]
         exitoso = resp.status_code in (200, 201, 202)
         mensaje = texto
+        datos = None
+        ind_estado = ""
+        respuesta_xml_b64 = ""
         try:
             datos = resp.json()
             mensaje = str(
@@ -883,6 +948,16 @@ class HaciendaClient:
                 or datos.get("descripcion")
                 or texto
             )
+            ind_estado = normalizar_ind_estado_hacienda(
+                str(datos.get("ind-estado") or datos.get("indEstado") or "")
+            )
+            respuesta_xml_b64 = str(
+                datos.get("respuesta-xml") or datos.get("respuestaXml") or ""
+            ).strip()
+            if ind_estado == "rechazado":
+                exitoso = False
+            elif ind_estado in ("recibido", "procesando", "aceptado"):
+                exitoso = resp.status_code in (200, 201, 202)
             if "status" in datos:
                 st = str(datos["status"]).lower()
                 if st in ("rechazado", "error", "fail"):
@@ -891,6 +966,10 @@ class HaciendaClient:
             datos = None
         if resp.status_code >= 400:
             exitoso = False
+        if ind_estado and not mensaje.strip():
+            mensaje = etiqueta_ind_estado_hacienda(ind_estado)
+        elif ind_estado:
+            mensaje = f"{etiqueta_ind_estado_hacienda(ind_estado)} — {mensaje}".strip(" —")
         texto_completo = (resp.text or "")[:200000]
         return RespuestaHacienda(
             exitoso,
@@ -898,7 +977,52 @@ class HaciendaClient:
             estado_http=resp.status_code,
             raw=datos,
             texto_cuerpo_http=texto_completo,
+            ind_estado=ind_estado,
+            respuesta_xml_b64=respuesta_xml_b64,
         )
+
+    def consultar_recepcion(self, clave: str) -> RespuestaHacienda:
+        """GET /recepcion/{clave}: estado de procesamiento (procesando, aceptado, rechazado)."""
+        clave_limpia = (clave or "").strip()
+        if not clave_limpia:
+            return RespuestaHacienda(False, "Clave vacía", estado_http=0, ind_estado="error_hacienda")
+        url = f"{self._cfg['api_base']}{self._cfg['recepcion']}/{clave_limpia}"
+        try:
+            resp = requests.get(
+                url,
+                headers=self._cabeceras(),
+                timeout=self.timeout,
+            )
+        except requests.RequestException as exc:
+            return RespuestaHacienda(
+                False,
+                str(exc),
+                estado_http=0,
+                ind_estado="sin_conexion",
+            )
+        if resp.status_code in (401, 403):
+            self._token = None
+            try:
+                resp = requests.get(
+                    url,
+                    headers=self._cabeceras(),
+                    timeout=self.timeout,
+                )
+            except requests.RequestException as exc:
+                return RespuestaHacienda(
+                    False,
+                    str(exc),
+                    estado_http=0,
+                    ind_estado="sin_conexion",
+                )
+        if resp.status_code == 404:
+            return RespuestaHacienda(
+                False,
+                "Comprobante no encontrado en recepción",
+                estado_http=404,
+                ind_estado="no_encontrado",
+            )
+        return self._interpretar_recepcion(resp)
 
     def listar_comprobantes(
         self,

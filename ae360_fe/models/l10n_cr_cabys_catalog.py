@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.osv import expression
+from odoo.fields import Domain
 
 _logger = logging.getLogger(__name__)
 
@@ -254,7 +254,7 @@ class L10nCrCabysCatalog(models.Model):
         args = args or []
         if not name:
             return self.search(args, limit=limit).name_get()
-        dominio = expression.AND(
+        dominio = Domain.AND(
             [
                 args,
                 [

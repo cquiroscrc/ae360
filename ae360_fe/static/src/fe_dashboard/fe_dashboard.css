@@ -190,6 +190,52 @@
     min-height: 2.75rem;
 }
 
+
+/* Cabecera: título + versión + fecha + botones en una fila horizontal */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_titulo_fila {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 0.35rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_titulo_fila .o_fe_dashboard_titulo {
+    margin-bottom: 0 !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_titulo_fila .o_fe_dashboard_version {
+    margin-top: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grupo_fecha--inline {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+    min-width: 0;
+    flex: 0 0 auto;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grupo_fecha--inline .o_fe_dashboard_etiqueta_fecha {
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--o-fe-dash-muted) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grupo_botones--inline {
+    flex-wrap: nowrap !important;
+    flex: 0 0 auto;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_fila_superior--compacta .o_fe_dashboard_barra_herramientas {
+    align-self: center;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera {
+    padding: 0.85rem 1.15rem !important;
+}
+
+
 .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_version {
     margin-top: 0.2rem;
     font-size: 0.7rem;
@@ -772,33 +818,154 @@
     color: var(--o-fe-dash-link) !important;
 }
 
-/* —— Formularios panel: rejilla responsive (no inputs a todo el ancho) —— */
+/* —— Formularios panel: rejilla + filas flex (sin huecos a la derecha) —— */
 .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-    gap: 0.75rem 1rem;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.65rem 0.85rem;
     align-items: start;
     width: 100%;
 }
 
-.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--conexion {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-}
-
 .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo {
     min-width: 0;
+    grid-column: span 12;
 }
 
-.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--numero {
-    max-width: 12rem;
+/* Identificación emisor: una fila que se rellena (CIIU crece al final) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.65rem 0.85rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion .o_fe_dashboard_form_campo {
+    grid-column: auto;
+    margin-bottom: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion .o_fe_dashboard_form_campo--corto {
+    flex: 0 1 11rem;
+    min-width: 9rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion .o_fe_dashboard_form_campo--vat {
+    flex: 0 1 13rem;
+    min-width: 10rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion .o_fe_dashboard_form_campo--numero {
+    flex: 0 0 5.25rem;
+    max-width: 5.25rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion .o_fe_dashboard_form_campo--numero .form-control {
+    max-width: 100%;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--identificacion .o_fe_dashboard_form_campo--ciiu {
+    flex: 1 1 16rem;
+    min-width: min(100%, 14rem);
+}
+
+/* Ubicación: 4 columnas iguales en pantalla ancha */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--ubicacion {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem 0.85rem;
+}
+
+@media (min-width: 768px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--ubicacion {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--ubicacion .o_fe_dashboard_form_campo {
+    grid-column: auto;
+}
+
+/* Conexión / config superior: controles en línea */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.65rem 0.85rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta .o_fe_dashboard_form_campo {
+    grid-column: auto;
+    margin-bottom: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta .o_fe_dashboard_form_campo--check-inline {
+    flex: 0 0 auto;
+    align-self: center;
+    padding-bottom: 0.2rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta .o_fe_dashboard_form_campo--corto {
+    flex: 0 1 12rem;
+    min-width: 10rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta .o_fe_dashboard_form_campo--numero {
+    flex: 0 0 5.5rem;
+    max-width: 5.5rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta .o_fe_dashboard_form_campo--numero .form-control {
+    max-width: 100%;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid--fila_compacta .o_fe_dashboard_form_campo--check {
+    flex: 1 1 14rem;
+    align-self: center;
+    padding-bottom: 0.2rem;
+}
+
+@media (min-width: 576px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--check-inline {
+        grid-column: span 6;
+        align-self: end;
+        padding-bottom: 0.15rem;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--corto {
+        grid-column: span 4;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid:not(.o_fe_dashboard_emisor_grid--identificacion):not(.o_fe_dashboard_emisor_grid--ubicacion):not(.o_fe_dashboard_emisor_grid--fila_compacta) .o_fe_dashboard_form_campo--medio {
+        grid-column: span 6;
+    }
+}
+
+@media (min-width: 768px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--check-inline {
+        grid-column: span 4;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--corto {
+        grid-column: span 3;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_emisor_grid:not(.o_fe_dashboard_emisor_grid--identificacion):not(.o_fe_dashboard_emisor_grid--ubicacion):not(.o_fe_dashboard_emisor_grid--fila_compacta) .o_fe_dashboard_form_campo--medio {
+        grid-column: span 4;
+    }
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--numero .form-control {
+    max-width: 7.5rem;
 }
 
 .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--codigo_xml {
     max-width: 11rem;
 }
 
-.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ciiu {
-    grid-column: 1 / -1;
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--check {
+    grid-column: span 12;
+    align-self: center;
 }
 
 /* Bloques de sección en formularios del panel (Emisor, Consecutivos, etc.) */
@@ -825,17 +992,6 @@
     color: var(--o-fe-dash-text-muted, #6c757d);
 }
 
-@media (min-width: 768px) {
-    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ciiu {
-        grid-column: span 2;
-        max-width: min(100%, 40rem);
-    }
-}
-
-.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--check {
-    grid-column: 1 / -1;
-}
-
 .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo .form-control,
 .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo .form-select {
     width: 100%;
@@ -859,13 +1015,40 @@
     margin-bottom: 0;
 }
 
-@media (min-width: 992px) {
+@media (min-width: 768px) {
     .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo {
         grid-column: span 6;
     }
+}
 
+@media (min-width: 992px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo--url {
+        grid-column: span 6;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo--numero {
+        grid-column: span 2;
+    }
+
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo--check {
+        grid-column: span 4;
+        align-self: end;
+    }
+}
+
+@media (min-width: 1200px) {
+    .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_grid_catalogos_admin_inner .o_fe_dashboard_form_campo--url {
+        grid-column: span 4;
+    }
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ancho {
+    grid-column: span 12;
+}
+
+@media (min-width: 992px) {
     .o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_form_campo--ancho {
-        grid-column: span 12;
+        grid-column: span 8;
     }
 }
 
@@ -987,4 +1170,285 @@
     word-break: break-word;
     background: var(--o-fe-dash-surface, #1e293b);
     color: var(--o-fe-dash-text, #e2e8f0);
+}
+
+/* Cola: columna mensaje copiable */
+.o_web_client .o_fe_dashboard .o_fe_col_mensaje {
+    min-width: 14rem;
+    max-width: 22rem;
+}
+
+.o_web_client .o_fe_dashboard .o_fe_celda_mensaje .o_fe_mensaje_copiable {
+    font-size: 0.72rem;
+    resize: vertical;
+    min-height: 2.5rem;
+}
+
+/* Modal emisión FE */
+.o_web_client .o_fe_emision_modal {
+    z-index: 1060;
+}
+
+.o_web_client .o_fe_emision_modal .modal-backdrop {
+    z-index: 1055;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_emision_pasos .list-group-item {
+    background: var(--o-fe-dash-surface, #1e293b);
+    border-color: var(--o-fe-dash-border-soft);
+    color: var(--o-fe-dash-text, #e2e8f0);
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_paso--error {
+    border-left: 3px solid #dc3545;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_paso--ok {
+    border-left: 3px solid #198754;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_paso--running {
+    border-left: 3px solid var(--o-fe-dash-primary, #3b82f6);
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_emision_pdf_iframe {
+    min-height: min(70vh, 640px);
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_mensaje_copiable {
+    font-size: 0.75rem;
+    white-space: pre;
+    word-break: break-word;
+    tab-size: 2;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.o_web_client .o_fe_formatted_xml_area,
+.o_web_client .o_fe_mensaje_copiable.o_fe_formatted_xml_area {
+    white-space: pre;
+    tab-size: 2;
+    line-height: 1.45;
+    min-height: 12rem;
+    resize: vertical;
+}
+
+.o_web_client .o_fe_formatted_xml_wrap .o_fe_formatted_xml_area {
+    width: 100%;
+}
+
+
+/* Cabecera panel config: título + acciones en la misma fila (sin barra blanca aparte) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_tarjeta_panel_config .card-header.o_fe_dashboard_cabecera_con_acciones {
+    background-color: var(--o-fe-dash-list-header-bg) !important;
+    color: var(--o-fe-dash-list-header-text) !important;
+    border-bottom-color: var(--o-fe-dash-border-strong) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera_titulo_fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: nowrap;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera_titulo_fila h5 {
+    margin: 0;
+    color: inherit;
+    min-width: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera_acciones {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera_subtitulo {
+    color: var(--o-fe-dash-muted, #94a3b8) !important;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera_con_acciones .btn-outline-light {
+    --bs-btn-color: var(--o-fe-dash-list-header-text);
+    --bs-btn-border-color: color-mix(in srgb, var(--o-fe-dash-list-header-text) 55%, transparent);
+    --bs-btn-hover-color: var(--o-fe-dash-list-header-bg);
+    --bs-btn-hover-bg: var(--o-fe-dash-list-header-text);
+    --bs-btn-hover-border-color: var(--o-fe-dash-list-header-text);
+    --bs-btn-active-color: var(--o-fe-dash-list-header-bg);
+    --bs-btn-active-bg: var(--o-fe-dash-list-header-text);
+    --bs-btn-active-border-color: var(--o-fe-dash-list-header-text);
+}
+
+
+/* Barra de acciones fija arriba en pestañas de configuración (legacy) */
+.o_web_client .o_fe_dashboard .o_fe_dashboard_acciones_pestana {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    background: var(--o-view-background-color, #fff);
+}
+
+.o_web_client .o_fe_dashboard .o_fe_documentos_modal .modal-body {
+    min-height: 12rem;
+}
+
+
+/* Pestañas modales FE (contraste legible sobre fondo oscuro) */
+.o_web_client .o_fe_emision_modal .nav-tabs {
+    border-bottom-color: var(--o-fe-dash-border-soft, #475569);
+}
+.o_web_client .o_fe_emision_modal .nav-tabs .nav-link {
+    color: #e2e8f0;
+    background: rgba(15, 23, 42, 0.35);
+    border: 1px solid var(--o-fe-dash-border-soft, #475569);
+    margin-right: 0.25rem;
+    font-weight: 500;
+}
+.o_web_client .o_fe_emision_modal .nav-tabs .nav-link:hover {
+    color: #fff;
+    background: rgba(51, 65, 85, 0.85);
+}
+.o_web_client .o_fe_emision_modal .nav-tabs .nav-link.active {
+    color: #0f172a;
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    font-weight: 600;
+}
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_resumen dt {
+    color: var(--o-fe-dash-muted, #94a3b8);
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_resumen dd {
+    color: var(--o-fe-dash-text, #e2e8f0);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.85rem;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_hacienda_seccion {
+    color: var(--o-fe-dash-muted, #94a3b8);
+    letter-spacing: 0.04em;
+    font-weight: 600;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_hacienda_grid {
+    border: 1px solid var(--o-fe-dash-border-muted, rgba(148, 163, 184, 0.25));
+    border-radius: 0.375rem;
+    overflow: hidden;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_hacienda_grid thead th {
+    background: var(--o-fe-dash-list-header-bg, #2b3040);
+    color: var(--o-fe-dash-list-header-text, #e8eaef);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--o-fe-dash-border-muted, rgba(148, 163, 184, 0.25));
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_hacienda_grid tbody td {
+    vertical-align: top;
+    font-size: 0.85rem;
+    border-color: var(--o-fe-dash-border-faint, rgba(148, 163, 184, 0.2));
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_hacienda_campo {
+    width: 34%;
+    color: var(--o-fe-dash-muted, #94a3b8);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.o_web_client .o_fe_emision_modal .o_fe_respuesta_hacienda_valor {
+    color: var(--o-fe-dash-text, #e2e8f0);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_config_fila_principal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.25rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_config_fila_principal .o_fe_dashboard_form_campo--check-inline {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_config_fila_principal .o_fe_dashboard_form_campo--ambiente {
+    flex: 0 1 14rem;
+    min-width: 12rem;
+    margin-bottom: 0;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_cabecera_acciones--config {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: min(100%, 36rem);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_celda_respuesta_hacienda {
+    max-width: 16rem;
+    word-break: break-word;
+    color: var(--o-fe-dash-muted);
+}
+
+/* Barra de búsqueda y filtros sobre tablas (variables del tema Pine / modo oscuro) */
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_barra_filtros {
+    background: color-mix(in srgb, var(--o-fe-dash-surface) 88%, var(--o-fe-dash-bg));
+    border-color: var(--o-fe-dash-border-muted) !important;
+    color: var(--o-fe-dash-text);
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_barra_filtros_inner {
+    min-height: 2.25rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_search_wrap {
+    position: relative;
+    flex: 1 1 12rem;
+    min-width: 10rem;
+    max-width: 20rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_search_icon {
+    position: absolute;
+    left: 0.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--o-fe-dash-muted);
+    font-size: 0.8rem;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_search_input {
+    padding-left: 2rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_filtros_etiqueta,
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_filtros_conteo {
+    color: var(--o-fe-dash-muted) !important;
+    white-space: nowrap;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_filtros_pills .o_fe_dashboard_pill {
+    font-size: 0.8125rem;
+    padding: 0.15rem 0.65rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_limpiar_filtros {
+    color: var(--o-fe-dash-link) !important;
+    text-decoration: none;
+    font-size: 0.8125rem;
+}
+
+.o_web_client .o_action_manager .o_fe_dashboard .o_fe_dashboard_limpiar_filtros:hover {
+    color: var(--o-fe-dash-text-strong) !important;
+    text-decoration: underline;
 }
