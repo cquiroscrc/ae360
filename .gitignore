@@ -11,9 +11,22 @@ venv_*/
 # --- .NET / cliente impresión ---
 **/bin/
 **/obj/
+**/build/
+**/dist/
 **/publish/
 *.user
 *.suo
+*.pdb
+*.exe
+*.pkg
+*.pyz
+**/warn-*.txt
+**/xref-*.html
+**/Analysis-*.toc
+**/EXE-*.toc
+**/PKG-*.toc
+**/PYZ-*.toc
+**/base_library.zip
 
 # --- Secretos / entorno local ---
 .env
