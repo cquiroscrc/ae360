@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ── Detalle de artículos (popup de solo lectura) ── -->
+    <record id="view_account_move_cashier_detail_form" model="ir.ui.view">
+        <field name="name">account.move.cashier.detail.form</field>
+        <field name="model">account.move</field>
+        <!-- Baja prioridad: solo popup «Ver artículos», nunca formulario principal -->
+        <field name="priority">1000</field>
+        <field name="arch" type="xml">
+            <form string="Detalle de factura" create="0" edit="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" string="Factura" readonly="1"/>
+                            <field name="ae360_partner_display_name_effective" string="Cliente" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="invoice_date" readonly="1"/>
+                            <field name="amount_total" string="Total" readonly="1"/>
+                            <field name="amount_residual" string="Saldo pendiente" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Artículos"/>
+                    <field name="invoice_line_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0">
+                            <field name="product_id" string="Producto / Descripción"/>
+                            <field name="name" string="Descripción" optional="show"/>
+                            <field name="quantity" string="Cantidad"/>
+                            <field name="product_uom_id" string="UdM" optional="hide"/>
+                            <field name="price_unit" string="P.U."/>
+                            <field name="tax_ids" string="Impuestos" widget="many2many_tags" optional="show"/>
+                            <field name="price_subtotal" string="Subtotal"/>
+                            <field name="price_total" string="Total línea"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ── Cola de facturas para cajero ── -->
+    <record id="view_account_move_cashier_tree" model="ir.ui.view">
+        <field name="name">account.move.cashier.list</field>
+        <field name="model">account.move</field>
+        <field name="arch" type="xml">
+            <list string="Facturas por Validar" create="0" delete="0" open_form_view="0"
+                  js_class="ae360_invoices_to_validate_list">
+                <field name="name" string="Factura"/>
+                <field name="invoice_date"/>
+                <field name="ae360_partner_display_name_effective" string="Cliente"/>
+                <field name="partner_id" optional="hide"/>
+                <field name="invoice_user_id" string="Vendedor"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount_total" string="Total" optional="show"/>
+                <field name="amount_residual" string="Saldo"/>
+                <field name="payment_state" widget="badge"/>
+                <field name="ae360_cobro_state" widget="badge" optional="show"
+                       decoration-success="ae360_cobro_state == 'pagado'"
+                       decoration-warning="ae360_cobro_state == 'cobro_registrado'"
+                       decoration-info="ae360_cobro_state == 'sin_cobro'"/>
+                <field name="ae360_can_collect" column_invisible="1"/>
+                <field name="ae360_puede_cobrar_flujo2" column_invisible="1"/>
+                <field name="ae360_puede_pagar_cajero" column_invisible="1"/>
+                <field name="ae360_flujo_facturacion" column_invisible="1"/>
+                <button name="action_ae360_open_invoice_form"
+                        type="object"
+                        string="Abrir"
+                        class="btn-link btn-sm"
+                        title="Abrir la factura completa para editar o registrar cobro"/>
+                <!-- Flujo 3 — AE360 Caja directa -->
+                <button name="action_ae360_collect_from_queue"
+                        type="object"
+                        string="Pagar"
+                        class="btn-primary btn-sm"
+                        title="Registrar pago (caja directa)"
+                        invisible="not ae360_can_collect or ae360_flujo_facturacion != 'caja_directa'"/>
+                <!-- Flujo 2 — Pago cajero (solo cajero; la intención de pago va en la factura) -->
+                <button name="action_ae360_pago_cajero"
+                        type="object"
+                        string="Pagar"
+                        class="btn-primary btn-sm"
+                        title="Confirmar pago — el cajero registra la recepción del dinero"
+                        invisible="not ae360_puede_pagar_cajero"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ae360_invoices_to_collect" model="ir.actions.act_window">
+        <field name="name">Facturas por Validar</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_account_move_cashier_tree"/>
+        <field name="domain">[
+            ('move_type', 'in', ('out_invoice', 'out_receipt')),
+            ('state', '=', 'posted'),
+            ('payment_state', 'in', ('not_paid', 'partial', 'in_payment')),
+            ('amount_residual', '!=', 0),
+        ]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="action_ae360_invoices_to_collect_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_account_move_cashier_tree"/>
+        <field name="act_window_id" ref="action_ae360_invoices_to_collect"/>
+    </record>
+</odoo>

@@ -7,13 +7,4 @@
         <field name="group_ids" eval="[(4, ref('base.group_system'))]"/>
         <field name="code">action = env["ir.ui.menu"].ae360_fe_reparar_entrada_aplicacion()</field>
     </record>
-
-    <menuitem
-        id="menu_ae360_fe_reparar_desde_ajustes"
-        name="Reparar menú aplicación (dashboard)"
-        parent="ae360_fe.menu_fe_root"
-        action="action_ae360_fe_reparar_menu_app"
-        sequence="5"
-        groups="base.group_system"
-    />
 </odoo>

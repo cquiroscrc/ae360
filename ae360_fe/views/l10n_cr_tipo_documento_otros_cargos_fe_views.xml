@@ -42,7 +42,7 @@
 
     <menuitem id="menu_l10n_cr_tipo_documento_otros_cargos_fe"
               name="Tipo documento otros cargos (Nota 16)"
-              parent="ae360_fe.menu_fe_config"
+              parent="menu_ae360_fe_nav_catalogos_hub"
               action="action_l10n_cr_tipo_documento_otros_cargos_fe"
               groups="account.group_account_manager"
               sequence="55"/>

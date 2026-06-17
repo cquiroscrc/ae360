@@ -33,6 +33,8 @@ class IrModuleModule(models.Model):
             "ae360_license",
             "ae360_license_server",
             "ae360_print",
+            "ae360_cash_register",
+            "ae360_custom_payment",
         }
 
     def _ae360_contexto_permita_modulos_protegidos(self):

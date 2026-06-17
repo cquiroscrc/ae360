@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_ae360_cash_register" model="ir.ui.view">
+        <field name="name">account.move.form.ae360.cash.register</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_shipping_id']" position="after">
+                <label for="ae360_partner_display_name"
+                       string="Nombre a mostrar en comprobante"
+                       invisible="move_type not in ('out_invoice', 'out_refund', 'out_receipt')"/>
+                <field name="ae360_partner_display_name"
+                       nolabel="1"
+                       placeholder="Ej: Nombre deseado por cliente"
+                       invisible="move_type not in ('out_invoice', 'out_refund', 'out_receipt')"
+                       readonly="state == 'cancel' or (state == 'posted' and (payment_state != 'not_paid' or ae360_cobro_state != 'sin_cobro'))"/>
+            </xpath>
+
+            <xpath expr="//button[@id='account_invoice_payment_btn']" position="attributes">
+                <attribute name="invisible">(
+                    state != 'posted'
+                    or payment_state not in ('not_paid', 'partial', 'in_payment')
+                    or move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund', 'out_receipt', 'in_receipt')
+                    or invoice_has_outstanding
+                    or (move_type in ('out_invoice', 'out_refund', 'out_receipt') and ae360_flujo_facturacion != 'estandar')
+                )</attribute>
+            </xpath>
+            <xpath expr="//button[@id='account_invoice_payment_secondary_btn']" position="attributes">
+                <attribute name="invisible">(
+                    state != 'posted'
+                    or payment_state not in ('not_paid', 'partial', 'in_payment')
+                    or move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund', 'out_receipt', 'in_receipt')
+                    or not invoice_has_outstanding
+                    or (move_type in ('out_invoice', 'out_refund', 'out_receipt') and ae360_flujo_facturacion != 'estandar')
+                )</attribute>
+            </xpath>
+
+            <xpath expr="//button[@id='account_invoice_payment_btn']" position="before">
+                <field name="ae360_can_collect"          invisible="1"/>
+                <field name="ae360_has_open_session"     invisible="1"/>
+                <field name="ae360_puede_cobrar_flujo2"  invisible="1"/>
+                <field name="ae360_puede_pagar_cajero"   invisible="1"/>
+                <field name="ae360_cobro_state"          invisible="1"/>
+                <field name="ae360_flujo_facturacion"    invisible="1"/>
+
+                <button name="action_ae360_register_custom_payments"
+                        type="object"
+                        class="oe_highlight"
+                        string="Registrar pagos"
+                        title="Cobro mixto AE360: requiere sesión de caja abierta"
+                        groups="ae360_cash_register.group_collector,ae360_cash_register.group_cashier"
+                        invisible="not ae360_can_collect or ae360_flujo_facturacion != 'caja_directa'"/>
+
+                <button name="action_ae360_pago_cajero"
+                        type="object"
+                        class="oe_highlight"
+                        string="Pagar"
+                        title="Confirma la recepción del pago y reconcilia la factura"
+                        groups="ae360_cash_register.group_cashier"
+                        invisible="not ae360_puede_pagar_cajero"/>
+            </xpath>
+
+            <xpath expr="//group[@id='header_right_group']" position="inside">
+                <field name="ae360_flujo_facturacion" invisible="1"/>
+                <field name="ae360_cobro_state" invisible="1"/>
+                <label for="ae360_cobro_payment_type_id"
+                       string="Intención de pago"
+                       invisible="ae360_flujo_facturacion != 'cobro_cajero' or move_type not in ('out_invoice', 'out_receipt')"/>
+                <field name="ae360_cobro_payment_type_id"
+                       nolabel="1"
+                       invisible="ae360_flujo_facturacion != 'cobro_cajero' or move_type not in ('out_invoice', 'out_receipt')"
+                       readonly="state not in ('draft', 'posted') or (state == 'posted' and ae360_cobro_state != 'sin_cobro')"
+                       required="ae360_flujo_facturacion == 'cobro_cajero' and move_type in ('out_invoice', 'out_receipt') and state == 'draft'"
+                       options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

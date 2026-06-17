@@ -110,13 +110,13 @@
          Cron jobs
          ================================================================ -->
 
-    <!-- Polling de estado cada 2 minutos -->
+    <!-- Polling de estado cada 1 minuto -->
     <record id="cron_fe_polling" model="ir.cron">
         <field name="name">FE CR — Polling estado Hacienda</field>
         <field name="model_id" ref="account.model_account_move"/>
         <field name="state">code</field>
         <field name="code">model.action_fe_polling()</field>
-        <field name="interval_number">2</field>
+        <field name="interval_number">1</field>
         <field name="interval_type">minutes</field>
         <field name="active">True</field>
     </record>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mover la configuración de Cajas al dashboard AE360 (pestaña Cajas). -->
+    <delete model="ir.ui.view" id="res_config_settings_view_form_ae360_cash"/>
+</odoo>

@@ -5,7 +5,7 @@
 
 from odoo import _, api, models
 
-from odoo.addons.ae360_fe.cr_fe_services import xsd_paths
+from odoo.addons.ae360_fe.cr_fe_services.xsd import xsd_paths
 
 
 # Umbrales mínimos para considerar importados los catálogos voluminosos o cargados por datos.

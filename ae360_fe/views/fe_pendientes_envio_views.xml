@@ -13,13 +13,14 @@
                     string="Pendiente envío FE"
                     name="fe_pendiente_envio"
                     domain="[
-                        ('move_type', 'in', ['out_invoice', 'out_refund']),
                         ('state', '=', 'posted'),
-                        ('payment_state', '=', 'paid'),
                         ('l10n_cr_fe_estado', 'in', ['na', 'pendiente']),
                         ('company_id.l10n_cr_fe_habilitado', '=', True),
+                        '|',
+                        '&amp;', ('move_type', '=', 'out_refund'), ('reversed_entry_id', '!=', False),
+                        '&amp;', ('move_type', '=', 'out_invoice'), '|', ('payment_state', '=', 'paid'), '&amp;', ('payment_state', '=', 'in_payment'), ('amount_residual', '=', 0),
                     ]"
-                    help="Ventas pagadas y publicadas que aún no se enviaron a Hacienda (estado na o pendiente)."
+                    help="Facturas pagadas o notas de crédito registradas con factura de referencia."
                 />
                 <filter
                     string="Sin estado FE (na)"
@@ -56,6 +57,9 @@
                 <field name="name" string="Documento"/>
                 <field name="partner_id" string="Cliente"/>
                 <field name="invoice_date" string="Fecha factura"/>
+                <field name="move_type" column_invisible="True"/>
+                <field name="reversed_entry_id" column_invisible="True"/>
+                <field name="l10n_cr_fe_factura_cobrada" column_invisible="True"/>
                 <field name="payment_state" string="Pago" widget="badge"
                        decoration-success="payment_state == 'paid'"/>
                 <field name="amount_total" string="Total" sum="Total"/>
@@ -68,8 +72,10 @@
                         string="Enviar"
                         icon="fa-paper-plane"
                         class="btn-primary btn-sm"
-                        invisible="payment_state != 'paid' or state != 'posted'
-                                   or l10n_cr_fe_estado in ('aceptado', 'aceptado_par', 'enviado', 'procesando', 'rechazado')"
+                        invisible="state != 'posted'
+                                   or l10n_cr_fe_estado in ('aceptado', 'aceptado_par', 'enviado', 'procesando', 'rechazado')
+                                   or (move_type == 'out_invoice' and not l10n_cr_fe_factura_cobrada)
+                                   or (move_type == 'out_refund' and not reversed_entry_id)"
                         confirm="¿Enviar este comprobante a Hacienda?"/>
             </list>
         </field>
@@ -105,25 +111,26 @@
         <field name="res_model">account.move</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[
-            ('move_type', 'in', ['out_invoice', 'out_refund']),
             ('state', '=', 'posted'),
-            ('payment_state', '=', 'paid'),
             ('l10n_cr_fe_estado', 'in', ['na', 'pendiente']),
             ('company_id.l10n_cr_fe_habilitado', '=', True),
+            '|',
+            '&amp;', ('move_type', '=', 'out_refund'), ('reversed_entry_id', '!=', False),
+            '&amp;', ('move_type', '=', 'out_invoice'), '|', ('payment_state', '=', 'paid'), '&amp;', ('payment_state', '=', 'in_payment'), ('amount_residual', '=', 0),
         ]</field>
         <field name="view_id" ref="view_fe_pendientes_envio_list"/>
         <field name="search_view_id" ref="view_fe_pendientes_envio_search"/>
         <field name="context">{'search_default_solo_na': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                No hay ventas pagadas pendientes de envío a Hacienda
+                No hay documentos pendientes de envío a Hacienda
             </p>
             <p>
-                Aquí aparecen facturas y notas de crédito <strong>publicadas y pagadas</strong>
-                cuyo estado FE sigue en <em>na</em> o <em>pendiente</em> (no llegaron a Hacienda).
-                Use <strong>Encolar y enviar a Hacienda</strong> para corregir el estado y ejecutar el envío.
-                También puede filtrar las mismas facturas desde Contabilidad → Clientes → Facturas
-                con el filtro «Pendiente envío FE».
+                Aquí aparecen facturas <strong>pagadas</strong> y notas de crédito
+                <strong>registradas con factura de referencia</strong>
+                cuyo estado FE sigue en <em>na</em> o <em>pendiente</em>.
+                Las NC no requieren «Pagar»; use <strong>Enviar FE a Hacienda</strong>
+                en el documento o <strong>Encolar y enviar</strong> desde esta lista.
             </p>
         </field>
     </record>

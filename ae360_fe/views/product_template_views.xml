@@ -25,6 +25,7 @@
                     />
                     <field name="l10n_cr_unidad_medida"/>
                     <field name="l10n_cr_tipo_codigo_producto"/>
+                    <field name="l10n_cr_numero_vin_serie"/>
                     <field name="l10n_cr_forma_farmaceutica_id"
                            options="{'no_create': True}"
                            string="Forma farmacéutica FE"/>

@@ -5,8 +5,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from odoo import api, models
 
-from odoo.addons.ae360_fe.cr_fe_services import catalogos_fe_hacienda_cr as cat_fe
-from odoo.addons.ae360_fe.cr_fe_services.contexto_validacion_fe_v44 import ContextoValidacionFeV44
+from odoo.addons.ae360_fe.cr_fe_services.validation import catalogos_fe_hacienda_cr as cat_fe
+from odoo.addons.ae360_fe.cr_fe_services.validation.contexto_validacion_fe_v44 import ContextoValidacionFeV44
 
 
 def _texto_heuristico_cabys(env, codigo: str) -> str:

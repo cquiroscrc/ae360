@@ -69,6 +69,11 @@ class ProductTemplate(models.Model):
         ondelete="set null",
         help="Aplica para productos farmacéuticos. Código según catálogo Hacienda CR (Nota 19 V4.4).",
     )
+    l10n_cr_numero_vin_serie = fields.Char(
+        string="VIN / N.° serie (FE)",
+        size=17,
+        help="Valor por defecto para líneas de factura cuando el CABYS exige «NumeroVINoSerie» (Nota 6).",
+    )
 
     @api.constrains("l10n_cr_unidad_medida", "l10n_cr_tipo_codigo_producto")
     def _validar_selecciones_fe_en_catalogo(self):

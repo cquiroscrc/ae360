@@ -312,7 +312,7 @@ class FeReception(models.Model):
     def _infer_tipo_comprobante(self, clave: str) -> str:
         if not clave or len(clave) != 50:
             return ""
-        from odoo.addons.ae360_fe.cr_fe_services.key_generator import KeyGenerator
+        from odoo.addons.ae360_fe.cr_fe_services.xml_core.key_generator import KeyGenerator
 
         try:
             consecutivo = KeyGenerator.describir_clave(clave)["consecutivo"]
@@ -491,7 +491,7 @@ class FeReception(models.Model):
                 from lxml.etree import DocumentInvalid, XMLSyntaxError
 
                 from odoo.addons.ae360_fe.cr_fe_services import ErrorValidacionReglasHacienda
-                from odoo.addons.ae360_fe.cr_fe_services.xsd_validator import (
+                from odoo.addons.ae360_fe.cr_fe_services.xsd.xsd_validator import (
                     validar_xml_auto_por_contenido,
                 )
 
@@ -773,7 +773,7 @@ class FeReception(models.Model):
             try:
                 from lxml.etree import DocumentInvalid, XMLSyntaxError
 
-                from odoo.addons.ae360_fe.cr_fe_services.xsd_validator import (
+                from odoo.addons.ae360_fe.cr_fe_services.xsd.xsd_validator import (
                     validar_xml_contra_xsd_por_raiz,
                 )
 

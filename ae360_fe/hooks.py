@@ -344,20 +344,19 @@ def asegurar_xmlids_menu_app_ae360_fe(env):
     hijos = Menu.search([("parent_id", "=", menu_raiz.id)])
     por_nombre = {m.name: m for m in hijos}
     _asegurar("menu_ae360_fe_nav_dashboard", por_nombre.get("Panel") or por_nombre.get("Dashboard"))
-    _asegurar("menu_ae360_fe_nav_facturas", por_nombre.get("Facturas emitidas"))
-    _asegurar("menu_ae360_fe_nav_reprocesos", por_nombre.get("Reprocesos"))
-    hub_catalogos = por_nombre.get("Catálogos FE")
-    _asegurar("menu_ae360_fe_nav_catalogos_hub", hub_catalogos)
-    if hub_catalogos:
-        hijos_hub = Menu.search([("parent_id", "=", hub_catalogos.id)])
-        por_hub = {m.name: m for m in hijos_hub}
-        _asegurar(
-            "menu_ae360_fe_nav_inicializacion_catalogos",
-            por_hub.get("Inicializar catálogos FE"),
-        )
-    else:
-        _asegurar("menu_ae360_fe_nav_inicializacion_catalogos", None)
-    _asegurar("menu_ae360_fe_nav_config_fe", por_nombre.get("Configuración FE"))
+
+    mantenimiento = por_nombre.get("Mantenimiento FE")
+    _asegurar("menu_ae360_fe_nav_mantenimiento_fe", mantenimiento)
+    if mantenimiento:
+        hijos_mant = Menu.search([("parent_id", "=", mantenimiento.id)])
+        por_mant = {m.name: m for m in hijos_mant}
+        _asegurar("menu_ae360_fe_nav_catalogos_hub", por_mant.get("Listas normativas") or por_mant.get("Catálogos FE"))
+        sync_hub = por_mant.get("Sincronización")
+        _asegurar("menu_ae360_fe_nav_sync_hub", sync_hub)
+        if sync_hub:
+            hijos_sync = Menu.search([("parent_id", "=", sync_hub.id)])
+            por_sync = {m.name: m for m in hijos_sync}
+            _asegurar("menu_ae360_fe_nav_inicializacion_catalogos", por_sync.get("Inicializar catálogos FE"))
 
 
 def eliminar_asistente_sincronizacion_hacienda_obsoleto(env):
@@ -392,12 +391,46 @@ def eliminar_asistente_sincronizacion_hacienda_obsoleto(env):
         )
 
 
+
+
+def asegurar_contacto_consumidor_final_cr(env):
+    """Garantiza el contacto genérico «Consumidor final» (tipo 06) para TE."""
+    Partner = env["res.partner"].sudo()
+    if Partner.l10n_cr_fe_get_consumidor_final():
+        return
+    Partner.create(
+        {
+            "name": "Consumidor final",
+            "l10n_cr_cedula_tipo": "06",
+            "customer_rank": 1,
+            "comment": "Contacto genérico AE360 FE para Tiquete Electrónico (Hacienda CR).",
+        }
+    )
+    Data = env["ir.model.data"].sudo()
+    contacto = Partner.l10n_cr_fe_get_consumidor_final()
+    if contacto and not Data.search(
+        [("module", "=", "ae360_fe"), ("name", "=", "partner_consumidor_final_cr")],
+        limit=1,
+    ):
+        Data.create(
+            {
+                "module": "ae360_fe",
+                "name": "partner_consumidor_final_cr",
+                "model": "res.partner",
+                "res_id": contacto.id,
+                "noupdate": True,
+            }
+        )
+    _logger.info("ae360_fe: contacto «Consumidor final» (tipo 06) creado o verificado.")
+
+
 def post_init_hook(env):
     """Instalación inicial del módulo.
 
     Odoo 19+ llama el hook como ``post_init_hook(env)`` (un solo argumento).
     La firma antigua ``(cr, registry)`` provoca TypeError al instalar.
     """
+    asegurar_contacto_consumidor_final_cr(env)
     asegurar_vistas_lista_cabys(env)
     asegurar_parametros_ubicacion_cr_si_faltan(env)
     eliminar_config_fe_ajustes_ae360_y_accion_antigua(env)
@@ -406,3 +439,5 @@ def post_init_hook(env):
     corregir_menus_raiz_abrian_instalador(env)
     asegurar_xmlids_menu_app_ae360_fe(env)
     eliminar_asistente_sincronizacion_hacienda_obsoleto(env)
+    for compania in env["res.company"].sudo().search([("l10n_cr_fe_habilitado", "=", True)], limit=1):
+        compania._l10n_cr_fe_sincronizar_cron_emision()

@@ -99,14 +99,14 @@
 
     <menuitem id="menu_l10n_cr_codigo_catalogo_fe"
               name="Códigos catálogo FE (Hacienda)"
-              parent="ae360_fe.menu_fe_config"
+              parent="menu_ae360_fe_nav_catalogos_hub"
               action="action_l10n_cr_codigo_catalogo_fe"
               groups="account.group_account_manager"
               sequence="53"/>
 
     <menuitem id="menu_l10n_cr_catalogo_familia_fe"
               name="Familias catálogo FE"
-              parent="ae360_fe.menu_fe_config"
+              parent="menu_ae360_fe_nav_catalogos_hub"
               action="action_l10n_cr_catalogo_familia_fe"
               groups="base.group_system"
               sequence="52"/>

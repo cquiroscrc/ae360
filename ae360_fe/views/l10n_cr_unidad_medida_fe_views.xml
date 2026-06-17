@@ -44,7 +44,7 @@
 
     <menuitem id="menu_l10n_cr_unidad_medida_fe"
               name="Unidades de medida FE (Nota 15)"
-              parent="ae360_fe.menu_fe_config"
+              parent="menu_ae360_fe_nav_catalogos_hub"
               action="action_l10n_cr_unidad_medida_fe"
               groups="account.group_account_manager"
               sequence="52"/>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Operadores de caja: app y dashboard AE360 (sin depender de ae360_fe). -->
+    <record id="ae360.menu_ae360_app_root" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('group_collector')), (4, ref('group_cashier')), (4, ref('group_cash_manager'))]"/>
+    </record>
+
+    <record id="ae360.menu_ae360_dashboard" model="ir.ui.menu">
+        <field name="group_ids" eval="[(4, ref('group_collector')), (4, ref('group_cashier')), (4, ref('group_cash_manager'))]"/>
+    </record>
+
+    <menuitem id="menu_ae360_app_open_session"
+              name="Abrir / mi sesión"
+              parent="ae360.menu_ae360_app_root"
+              action="action_ae360_open_cash_session"
+              sequence="15"
+              groups="ae360_cash_register.group_collector,ae360_cash_register.group_cashier"/>
+
+    <menuitem id="menu_ae360_app_customer_invoices"
+              name="Facturas de cliente"
+              parent="ae360.menu_ae360_app_root"
+              action="account.action_move_out_invoice"
+              sequence="12"
+              groups="ae360_cash_register.group_collector"/>
+
+    <menuitem id="menu_ae360_app_invoices_to_collect"
+              name="Facturas por Validar"
+              parent="ae360.menu_ae360_app_root"
+              action="action_ae360_invoices_to_collect"
+              sequence="16"
+              groups="ae360_cash_register.group_cashier"/>
+</odoo>

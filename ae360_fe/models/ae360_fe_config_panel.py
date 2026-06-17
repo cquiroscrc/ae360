@@ -5,19 +5,18 @@ import base64
 import json
 import logging
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.ae360_fe.cr_fe_services.hacienda_client import obtener_informe_monitoreo_hacienda
+from odoo.addons.ae360_fe.cr_fe_services.hacienda.hacienda_client import obtener_informe_monitoreo_hacienda
 from odoo.addons.ae360_fe.models.l10n_cr_ubicacion import (
     codigo_xml_canton_cr,
     codigo_xml_distrito_cr,
     codigo_xml_provincia_cr,
 )
-from odoo.tools.date_utils import end_of
-
 # Estados con envío real a Hacienda (para listados y KPIs del panel).
 _ESTADOS_FE_ENVIADO_DASHBOARD = (
     "enviado",
@@ -28,6 +27,8 @@ _ESTADOS_FE_ENVIADO_DASHBOARD = (
     "error",
     "contingencia",
 )
+# En trámite: aún no tienen respuesta final (no van a «Errores» ni «Pendientes»).
+_ESTADOS_FE_EN_TRAMITE_COLA = ("en_cola", "procesando", "enviado")
 
 CAMPOS_COMPANIA_PANEL = (
     "l10n_cr_fe_habilitado",
@@ -35,6 +36,13 @@ CAMPOS_COMPANIA_PANEL = (
     "l10n_cr_fe_usuario_atv",
     "l10n_cr_fe_contrasena_atv",
     "l10n_cr_fe_waf_cookie",
+)
+
+CAMPOS_AUTOMATIZACION_FE = (
+    "l10n_cr_fe_cron_emision_intervalo_min",
+    "l10n_cr_fe_cron_emision_lote",
+    "l10n_cr_fe_correo_auto_tras_emision",
+    "l10n_cr_fe_correo_intervalo_seg",
 )
 
 CAMPOS_EMISOR_COMPANIA = (
@@ -124,6 +132,10 @@ class Ae360FeConfigPanel(models.AbstractModel):
             "l10n_cr_fe_timeout": int(compania.l10n_cr_fe_timeout or 10),
             "l10n_cr_fe_max_reintentos": int(compania.l10n_cr_fe_max_reintentos or 3),
             "l10n_cr_fe_validar_xml_xsd": bool(compania.l10n_cr_fe_validar_xml_xsd),
+            "l10n_cr_fe_cron_emision_intervalo_min": int(compania.l10n_cr_fe_cron_emision_intervalo_min or 15),
+            "l10n_cr_fe_cron_emision_lote": int(compania.l10n_cr_fe_cron_emision_lote or 10),
+            "l10n_cr_fe_correo_auto_tras_emision": bool(compania.l10n_cr_fe_correo_auto_tras_emision),
+            "l10n_cr_fe_correo_intervalo_seg": int(compania.l10n_cr_fe_correo_intervalo_seg or 45),
             "l10n_cr_fe_certificado_registrado": bool(compania._l10n_cr_fe_certificado_raw_para_crypto()),
             "l10n_cr_fe_certificado_tamano_bytes": compania._l10n_cr_fe_certificado_tamano_bytes(),
             "hay_pin_certificado_guardada": bool((comp_sudo.l10n_cr_fe_pin_certificado or "").strip()),
@@ -286,6 +298,11 @@ class Ae360FeConfigPanel(models.AbstractModel):
             if nombre_campo.endswith("_id"):
                 valores_compania[nombre_campo] = self._normalizar_id_m2o(valores.get(nombre_campo))
                 continue
+            if nombre_campo == "l10n_cr_fe_actividad" and self._normalizar_id_m2o(
+                valores.get("l10n_cr_fe_actividad_id")
+            ):
+                # El Many2one es la fuente de verdad; no re-resolver por subclase TRIBU ambigua.
+                continue
             if nombre_campo in ("l10n_cr_fe_sucursal", "l10n_cr_fe_terminal", "l10n_cr_fe_timeout", "l10n_cr_fe_max_reintentos"):
                 try:
                     valores_compania[nombre_campo] = int(valores.get(nombre_campo))
@@ -356,8 +373,30 @@ class Ae360FeConfigPanel(models.AbstractModel):
                         if pin_str:
                             valores_compania["l10n_cr_fe_pin_certificado"] = pin_str
 
+        for nombre_campo in CAMPOS_AUTOMATIZACION_FE:
+            if nombre_campo not in valores:
+                continue
+            if nombre_campo == "l10n_cr_fe_correo_auto_tras_emision":
+                valores_compania[nombre_campo] = bool(valores.get(nombre_campo))
+            else:
+                try:
+                    entero = int(valores.get(nombre_campo))
+                except (TypeError, ValueError):
+                    continue
+                if nombre_campo == "l10n_cr_fe_cron_emision_intervalo_min":
+                    entero = max(5, min(entero, 1440))
+                elif nombre_campo == "l10n_cr_fe_cron_emision_lote":
+                    entero = max(1, min(entero, 50))
+                elif nombre_campo == "l10n_cr_fe_correo_intervalo_seg":
+                    entero = max(10, min(entero, 600))
+                valores_compania[nombre_campo] = entero
         if valores_compania:
             compania.write(valores_compania)
+            if any(
+                c in valores_compania
+                for c in ("l10n_cr_fe_cron_emision_intervalo_min", "l10n_cr_fe_cron_emision_lote")
+            ):
+                compania._l10n_cr_fe_sincronizar_cron_emision()
         if es_sistema:
             icp = self.env["ir.config_parameter"].sudo()
             if "ae360_fe_cabys_source_url" in valores:
@@ -572,22 +611,33 @@ class Ae360FeConfigPanel(models.AbstractModel):
         }
 
     @api.model
-    def _fe_fecha_consulta_dashboard(self, fecha_str=None):
-        if fecha_str:
-            return fields.Date.from_string(fecha_str)
-        return fields.Date.context_today(self)
+    def _fe_zona_horaria_dashboard(self):
+        return ZoneInfo(self.env.user.tz or "America/Costa_Rica")
 
     @api.model
-    def _fe_rango_datetime_envio_dia(self, fecha_str=None):
-        """Inicio y fin del día de consulta (TZ usuario) para filtrar l10n_cr_fe_fecha_envio."""
-        fecha = self._fe_fecha_consulta_dashboard(fecha_str)
-        inicio_dia = datetime.combine(fecha, datetime.min.time())
-        fin_dia = end_of(inicio_dia, "day")
-        inicio_utc = fields.Datetime.context_timestamp(self, inicio_dia)
-        fin_utc = fields.Datetime.context_timestamp(self, fin_dia)
+    def _fe_normalizar_rango_fechas_dashboard(self, fecha_desde_str=None, fecha_hasta_str=None):
+        """Devuelve (desde, hasta) como date; por defecto el día de hoy en TZ usuario."""
+        hoy = fields.Date.context_today(self)
+        desde = fields.Date.from_string(fecha_desde_str) if fecha_desde_str else hoy
+        hasta = fields.Date.from_string(fecha_hasta_str) if fecha_hasta_str else desde
+        if hasta < desde:
+            desde, hasta = hasta, desde
+        return desde, hasta
+
+    @api.model
+    def _fe_rango_datetime_envio_periodo(self, fecha_desde_str=None, fecha_hasta_str=None):
+        """Convierte un rango de fechas (TZ usuario) a datetimes UTC para l10n_cr_fe_fecha_envio."""
+        desde, hasta = self._fe_normalizar_rango_fechas_dashboard(
+            fecha_desde_str, fecha_hasta_str
+        )
+        tz = self._fe_zona_horaria_dashboard()
+        inicio_local = datetime.combine(desde, time.min).replace(tzinfo=tz)
+        fin_local = datetime.combine(hasta, time.max).replace(tzinfo=tz)
+        inicio_utc = inicio_local.astimezone(timezone.utc).replace(tzinfo=None)
+        fin_utc = fin_local.astimezone(timezone.utc).replace(tzinfo=None)
         return (
-            fields.Datetime.to_string(inicio_utc.replace(tzinfo=None)),
-            fields.Datetime.to_string(fin_utc.replace(tzinfo=None)),
+            fields.Datetime.to_string(inicio_utc),
+            fields.Datetime.to_string(fin_utc),
         )
 
     @api.model
@@ -595,31 +645,44 @@ class Ae360FeConfigPanel(models.AbstractModel):
         return [("move_type", "in", ["out_invoice", "out_refund"])]
 
     @api.model
-    def _fe_dominio_envio_en_fecha_consulta(self, fecha_str=None):
-        inicio, fin = self._fe_rango_datetime_envio_dia(fecha_str)
+    def _fe_dominio_envio_en_rango(self, fecha_desde_str=None, fecha_hasta_str=None):
+        inicio, fin = self._fe_rango_datetime_envio_periodo(
+            fecha_desde_str, fecha_hasta_str
+        )
         return self._fe_dominio_base_ventas_fe() + [
             ("l10n_cr_fe_fecha_envio", ">=", inicio),
             ("l10n_cr_fe_fecha_envio", "<=", fin),
         ]
 
     @api.model
-    def obtener_kpis_dashboard_fecha(self, fecha_str=None):
-        """KPIs del panel por fecha de envío FE (no por invoice_date)."""
-        if not self._usuario_puede_panel_fe():
-            raise AccessError(_("No tiene permiso para ver el panel FE."))
+    def _fe_contar_por_estado_envio_rango(self, fecha_desde_str=None, fecha_hasta_str=None):
+        """Agrupa comprobantes del rango por estado FE (API _read_group Odoo 19)."""
         move_model = self.env["account.move"].sudo()
-        dominio_dia = self._fe_dominio_envio_en_fecha_consulta(fecha_str) + [
+        dominio = self._fe_dominio_envio_en_rango(fecha_desde_str, fecha_hasta_str) + [
             ("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_ENVIADO_DASHBOARD)),
         ]
-        grupos = move_model.read_group(
-            dominio_dia,
-            ["l10n_cr_fe_estado"],
-            ["l10n_cr_fe_estado"],
-            lazy=False,
+        grupos = move_model._read_group(
+            dominio,
+            groupby=["l10n_cr_fe_estado"],
+            aggregates=["__count"],
         )
-        counts = {g["l10n_cr_fe_estado"]: g.get("__count", g.get("l10n_cr_fe_estado_count", 0)) for g in grupos}
+        counts = {}
+        for estado, cantidad in grupos:
+            if estado:
+                counts[estado] = cantidad
+        return counts
+
+    @api.model
+    def obtener_kpis_dashboard_fecha(self, fecha_desde_str=None, fecha_hasta_str=None):
+        """KPIs del panel por rango de fecha de envío FE (no por invoice_date)."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para ver el panel FE."))
+        counts = self._fe_contar_por_estado_envio_rango(fecha_desde_str, fecha_hasta_str)
         enviadas = sum(counts.values())
         aceptadas = (counts.get("aceptado") or 0) + (counts.get("aceptado_par") or 0)
+        desde, hasta = self._fe_normalizar_rango_fechas_dashboard(
+            fecha_desde_str, fecha_hasta_str
+        )
         return {
             "enviadas_hoy": enviadas,
             "aceptadas_hoy": aceptadas,
@@ -628,14 +691,262 @@ class Ae360FeConfigPanel(models.AbstractModel):
             "error": counts.get("error") or 0,
             "pendientes": (counts.get("enviado") or 0) + (counts.get("procesando") or 0),
             "tasa_aceptacion": round((aceptadas / enviadas) * 100) if enviadas else 0,
+            "fecha_desde": str(desde),
+            "fecha_hasta": str(hasta),
         }
+
+    @api.model
+    def _fe_etiqueta_tipo_comprobante(self, codigo):
+        cod = (codigo or "").strip().zfill(2)[-2:]
+        if not cod:
+            return ""
+        return (
+            self.env["l10n_cr.codigo_catalogo_fe"].sudo().descripcion_por_clave_familia_y_codigo(
+                "tipo_comprobante_fe",
+                cod,
+                cod,
+            )
+            or cod
+        )
+
+    @api.model
+    def _fe_consecutivo_hacienda_desde_fila(self, fila):
+        consecutivo = (fila.get("l10n_cr_fe_consecutivo") or "").strip()
+        if consecutivo:
+            return consecutivo
+        clave = (fila.get("l10n_cr_fe_clave") or "").strip()
+        if len(clave) == 50:
+            return clave[21:41]
+        return ""
+
+    @api.model
+    def _fe_clave_orden_consecutivo_dashboard(self, fila):
+        """Clave de ordenación estable por consecutivo Hacienda (20 dígitos)."""
+        consecutivo = self._fe_consecutivo_hacienda_desde_fila(fila)
+        if consecutivo:
+            return consecutivo
+        return str(fila.get("id") or 0).zfill(20)
+
+    @api.model
+    def sincronizar_estados_hacienda_pendientes(self, limit=50):
+        """Consulta API recepción para comprobantes enviado/procesando (panel y cron)."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para consultar estado en Hacienda."))
+        return self.env["account.move"].sudo().action_fe_polling(limit=limit)
+
+    @api.model
+    def consultar_respuesta_hacienda_dashboard(self, move_id):
+        """GET recepción/{clave} para un comprobante y devuelve datos para el modal."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para consultar estado en Hacienda."))
+        move = self.env["account.move"].sudo().browse(move_id).exists()
+        if not move:
+            raise UserError(_("Comprobante no encontrado."))
+        if not (move.l10n_cr_fe_clave or "").strip():
+            raise UserError(_("No hay clave FE para consultar en Hacienda."))
+        move.with_context(
+            l10n_cr_fe_log_origen=_("Consulta manual (dashboard)"),
+        )._l10n_cr_fe_consultar_estado_hacienda()
+        return move.l10n_cr_fe_datos_respuesta_hacienda_panel()
+
+    @api.model
+    def _fe_puede_regenerar_pdf_dashboard(self, fila, move=None):
+        move = move or self.env["account.move"].browse(fila.get("id")).exists()
+        if not move:
+            return False
+        return move.state == "posted" and move.move_type in ("out_invoice", "out_refund")
+
+    @api.model
+    def _fe_puede_reintentar_correo_dashboard(self, fila, move=None):
+        move = move or self.env["account.move"].browse(fila.get("id")).exists()
+        if not move:
+            return False
+        estado_fe = (fila.get("l10n_cr_fe_estado") or move.l10n_cr_fe_estado or "").strip()
+        if estado_fe in ("rechazado", "na", "en_cola", "pendiente", "contingencia"):
+            return False
+        if not (fila.get("l10n_cr_fe_clave") or move.l10n_cr_fe_clave or "").strip():
+            return False
+        estado_correo = (fila.get("l10n_cr_fe_correo_estado") or move.l10n_cr_fe_correo_estado or "na").strip()
+        if estado_correo in ("omitido",):
+            return False
+        if not (move.partner_id.commercial_partner_id.email or "").strip():
+            return False
+        return estado_correo in ("pendiente", "espera", "error", "enviado", "na")
+
+    @api.model
+    def regenerar_pdf_dashboard(self, move_id):
+        """Regenera el PDF de representación FE (mismo criterio que el formulario de factura)."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para operar comprobantes FE."))
+        move = self.env["account.move"].sudo().browse(move_id).exists()
+        if not move:
+            raise UserError(_("Comprobante no encontrado."))
+        if not self._fe_puede_regenerar_pdf_dashboard({}, move=move):
+            raise UserError(_("Este documento no permite regenerar el PDF FE."))
+        bytes_pdf = move._l10n_cr_fe_generar_bytes_pdf_representacion()
+        move.l10n_cr_fe_guardar_pdf_representacion(bytes_pdf)
+        return {
+            "ok": True,
+            "pdf_nombre": move.l10n_cr_fe_pdf_factura_electronica_nombre or "",
+        }
+
+    @api.model
+    def reintentar_correo_dashboard(self, move_id):
+        """Envía (o reenvía) el correo al cliente con PDF/XML FE."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para operar comprobantes FE."))
+        move = self.env["account.move"].sudo().browse(move_id).exists()
+        if not move:
+            raise UserError(_("Comprobante no encontrado."))
+        if not self._fe_puede_reintentar_correo_dashboard({}, move=move):
+            raise UserError(
+                _("No se puede enviar el correo: revise estado FE, clave y correo del cliente.")
+            )
+        if not move.l10n_cr_fe_pdf_factura_electronica:
+            move._l10n_cr_fe_generar_y_guardar_pdf_tras_emision()
+        resultado = move.with_context(
+            l10n_cr_fe_log_origen=_("Dashboard comprobantes enviados"),
+            l10n_cr_fe_correo_manual=True,
+        )._l10n_cr_fe_enviar_correo_comprobante()
+        return {
+            "ok": bool(resultado.get("estado") == "enviado"),
+            "correo_estado": resultado.get("estado") or move.l10n_cr_fe_correo_estado,
+            "correo_mensaje": (resultado.get("mensaje") or move.l10n_cr_fe_correo_mensaje or "")[:500],
+        }
+
+    @api.model
+    def _fe_mensaje_hacienda_corta_dashboard(self, fila):
+        """Texto breve para tablas (sin JSON ni XML embebido)."""
+        move = self.env["account.move"].browse(fila.get("id")).exists()
+        if move:
+            resumen = (move._l10n_cr_fe_resumen_mensaje_hacienda_corto() or "").strip()
+            if resumen and not resumen.startswith("{") and "respuesta-xml" not in resumen:
+                if len(resumen) <= 120:
+                    return resumen
+            estado = fila.get("l10n_cr_fe_estado") or move.l10n_cr_fe_estado
+            return self._fe_respuesta_hacienda_corta_dashboard(
+                {"l10n_cr_fe_estado": estado, "l10n_cr_fe_mensaje_hacienda": ""}
+            )
+        return self._fe_respuesta_hacienda_corta_dashboard(fila)
+
+    @api.model
+    def _fe_puede_consultar_hacienda_dashboard(self, fila):
+        clave = (fila.get("l10n_cr_fe_clave") or "").strip()
+        if not clave:
+            return False
+        estado = (fila.get("l10n_cr_fe_estado") or "").strip()
+        return estado in (
+            "rechazado",
+            "enviado",
+            "procesando",
+            "aceptado",
+            "aceptado_par",
+            "contingencia",
+            "error",
+        )
+
+    @api.model
+    def _fe_puede_reemitir_prueba_dashboard(self, fila):
+        move = self.env["account.move"].browse(fila.get("id")).exists()
+        if not move:
+            return False
+        return (
+            move.l10n_cr_fe_estado == "rechazado"
+            and move.company_id.l10n_cr_fe_ambiente == "staging"
+            and move.state == "posted"
+            and move.payment_state == "paid"
+        )
+
+    @api.model
+    def preparar_reemision_prueba_dashboard(self, move_id):
+        """Ambiente pruebas: limpia el intento rechazado y permite nueva emisión."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para reprocesar comprobantes FE."))
+        move = self.env["account.move"].sudo().browse(move_id).exists()
+        if not move:
+            raise UserError(_("Comprobante no encontrado."))
+        move.action_l10n_cr_fe_preparar_reemision_prueba()
+        return {"ok": True, "name": move.name or ""}
+
+    @api.model
+    def _fe_puede_reintentar_emision_dashboard(self, fila, move=None):
+        """Reintento manual a Hacienda (mismas reglas que el formulario de factura)."""
+        move = move or self.env["account.move"].browse(fila.get("id")).exists()
+        return bool(move) and move._l10n_cr_fe_puede_reintentar_envio_manual()
+
+    @api.model
+    def _fe_puede_generar_nota_credito_dashboard(self, fila, move=None):
+        """Permite generar NC solo desde facturas de venta aceptadas por Hacienda."""
+        move = move or self.env["account.move"].browse(fila.get("id")).exists()
+        if not move:
+            return False
+        estado_fe = (fila.get("l10n_cr_fe_estado") or move.l10n_cr_fe_estado or "").strip()
+        return (
+            move.state == "posted"
+            and move.move_type == "out_invoice"
+            and estado_fe in ("aceptado", "aceptado_par")
+            and move._l10n_cr_fe_puede_crear_nota_credito_desde_factura()
+        )
+
+    @api.model
+    def generar_nota_credito_dashboard(self, move_id):
+        """Abre la factura en Contabilidad para crear la NC con Información de referencia (Notas 9/10)."""
+        if not self._usuario_puede_panel_fe():
+            raise AccessError(_("No tiene permiso para operar comprobantes FE."))
+        move = self.env["account.move"].sudo().browse(move_id).exists()
+        if not move:
+            raise UserError(_("Comprobante no encontrado."))
+        if not self._fe_puede_generar_nota_credito_dashboard({}, move=move):
+            raise UserError(
+                _(
+                    "Solo puede generar Nota de Crédito desde facturas de cliente "
+                    "aceptadas por Hacienda."
+                )
+            )
+        action = move.get_formview_action()
+        action["target"] = "current"
+        return action
+
+    @api.model
+    def _fe_respuesta_hacienda_corta_dashboard(self, fila):
+        """Etiqueta breve para la columna Respuesta Hacienda (sin JSON/XML)."""
+        mapa = {
+            "aceptado": _("Aceptado"),
+            "aceptado_par": _("Aceptado parcial"),
+            "rechazado": _("Rechazado"),
+            "procesando": _("Procesando"),
+            "enviado": _("Enviado"),
+            "contingencia": _("Contingencia"),
+            "error": _("Error"),
+        }
+        estado = (fila.get("l10n_cr_fe_estado") or "").strip()
+        if estado in mapa:
+            return mapa[estado]
+        mensaje = (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip()
+        if mensaje and not mensaje.startswith("{") and "respuesta-xml" not in mensaje:
+            if len(mensaje) <= 120:
+                return mensaje.split("\n")[0].strip()
+        return mapa.get(estado) or _("Sin respuesta")
+
+    @api.model
+    def _fe_fecha_respuesta_hacienda_dashboard(self, fila):
+        """Fecha de aceptación/rechazo Hacienda; para registros viejos usa write_date como aproximación."""
+        fecha = fila.get("l10n_cr_fe_fecha_respuesta_hacienda")
+        if fecha:
+            return fecha
+        estado = (fila.get("l10n_cr_fe_estado") or "").strip()
+        if estado in ("aceptado", "aceptado_par", "rechazado"):
+            return fila.get("write_date") or False
+        return False
 
     @api.model
     def _fe_payload_comprobante_enviado_dashboard(self, fila):
         moneda = fila.get("currency_id")
         mensaje = (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip()
         xml_resp = (fila.get("l10n_cr_fe_xml_respuesta") or "").strip()
-        consecutivo = (fila.get("l10n_cr_fe_consecutivo") or "").strip()
+        consecutivo = self._fe_consecutivo_hacienda_desde_fila(fila)
+        tipo_codigo = (fila.get("l10n_cr_fe_tipo_comprobante") or "").strip()
+        move = self.env["account.move"].browse(fila.get("id")).exists()
         return {
             "id": fila.get("id"),
             "name": fila.get("name") or "",
@@ -643,11 +954,27 @@ class Ae360FeConfigPanel(models.AbstractModel):
             "amount_total": fila.get("amount_total") or 0.0,
             "currency_id": moneda,
             "l10n_cr_fe_estado": fila.get("l10n_cr_fe_estado") or "na",
-            "l10n_cr_fe_tipo_comprobante": fila.get("l10n_cr_fe_tipo_comprobante") or "",
+            "l10n_cr_fe_tipo_comprobante": tipo_codigo,
+            "l10n_cr_fe_tipo_comprobante_label": self._fe_etiqueta_tipo_comprobante(tipo_codigo),
             "l10n_cr_fe_fecha_envio": fila.get("l10n_cr_fe_fecha_envio") or False,
+            "create_date": fila.get("create_date") or False,
+            "l10n_cr_fe_fecha_respuesta_hacienda": self._fe_fecha_respuesta_hacienda_dashboard(
+                fila
+            ),
             "l10n_cr_fe_consecutivo": consecutivo,
             "l10n_cr_fe_clave": (fila.get("l10n_cr_fe_clave") or "").strip(),
             "l10n_cr_fe_mensaje_hacienda": mensaje,
+            "respuesta_hacienda_corta": self._fe_respuesta_hacienda_corta_dashboard(fila),
+            "puede_reintentar_emision": self._fe_puede_reintentar_emision_dashboard(fila, move=move),
+            "puede_generar_nc": self._fe_puede_generar_nota_credito_dashboard(fila, move=move),
+            "puede_regenerar_pdf": self._fe_puede_regenerar_pdf_dashboard(fila, move=move),
+            "puede_reintentar_correo": self._fe_puede_reintentar_correo_dashboard(fila, move=move),
+            "correo_estado": fila.get("l10n_cr_fe_correo_estado") or "na",
+            "correo_etiqueta": self._fe_etiqueta_correo_dashboard(
+                fila.get("l10n_cr_fe_correo_estado"),
+                fila.get("l10n_cr_fe_correo_mensaje"),
+            ),
+            "correo_mensaje": (fila.get("l10n_cr_fe_correo_mensaje") or "").strip(),
             "tiene_xml_respuesta": bool(xml_resp),
             "tiene_archivos_fe": bool(
                 consecutivo
@@ -659,10 +986,14 @@ class Ae360FeConfigPanel(models.AbstractModel):
         }
 
     @api.model
-    def obtener_ultimos_enviados_dashboard(self, fecha_str=None, limit=25):
-        """Comprobantes enviados a Hacienda: prioriza la fecha de consulta; si no hay, los más recientes."""
+    def obtener_ultimos_enviados_dashboard(
+        self, fecha_desde_str=None, fecha_hasta_str=None, limit=50, sincronizar_hacienda=False
+    ):
+        """Comprobantes enviados a Hacienda dentro del rango de fechas seleccionado."""
         if not self._usuario_puede_panel_fe():
             raise AccessError(_("No tiene permiso para ver comprobantes enviados."))
+        if sincronizar_hacienda:
+            self.sincronizar_estados_hacienda_pendientes(limit=50)
         move_model = self.env["account.move"].sudo()
         campos = [
             "name",
@@ -672,39 +1003,51 @@ class Ae360FeConfigPanel(models.AbstractModel):
             "l10n_cr_fe_estado",
             "l10n_cr_fe_tipo_comprobante",
             "l10n_cr_fe_fecha_envio",
+            "l10n_cr_fe_fecha_respuesta_hacienda",
+            "create_date",
+            "write_date",
             "l10n_cr_fe_consecutivo",
             "l10n_cr_fe_clave",
             "l10n_cr_fe_mensaje_hacienda",
             "l10n_cr_fe_xml_respuesta",
             "l10n_cr_fe_xml_envio",
             "l10n_cr_fe_pdf_factura_electronica",
+            "l10n_cr_fe_correo_estado",
+            "l10n_cr_fe_correo_mensaje",
         ]
-        dominio_dia = self._fe_dominio_envio_en_fecha_consulta(fecha_str) + [
+        dominio_rango = self._fe_dominio_envio_en_rango(
+            fecha_desde_str, fecha_hasta_str
+        ) + [
             ("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_ENVIADO_DASHBOARD)),
         ]
         filas = move_model.search_read(
-            dominio_dia,
+            dominio_rango,
             campos,
             limit=limit,
             order="l10n_cr_fe_fecha_envio desc, id desc",
         )
-        usar_fallback = not filas
-        if usar_fallback:
-            filas = move_model.search_read(
-                self._fe_dominio_base_ventas_fe()
-                + [
-                    ("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_ENVIADO_DASHBOARD)),
-                    ("l10n_cr_fe_fecha_envio", "!=", False),
-                ],
-                campos,
-                limit=limit,
-                order="l10n_cr_fe_fecha_envio desc, id desc",
-            )
+        desde, hasta = self._fe_normalizar_rango_fechas_dashboard(
+            fecha_desde_str, fecha_hasta_str
+        )
         return {
-            "fecha_consulta": str(self._fe_fecha_consulta_dashboard(fecha_str)),
-            "usando_todos_los_envios": usar_fallback,
+            "fecha_desde": str(desde),
+            "fecha_hasta": str(hasta),
+            "sin_resultados_en_rango": not bool(filas),
             "items": [self._fe_payload_comprobante_enviado_dashboard(f) for f in filas],
         }
+
+    @api.model
+    def _fe_etiqueta_correo_dashboard(self, estado, mensaje=""):
+        from odoo.addons.ae360_fe.models.account_move import _ESTADOS_CORREO_FE
+
+        mapa = dict(_ESTADOS_CORREO_FE)
+        etiqueta = mapa.get(estado or "na", estado or "—")
+        resumen = (mensaje or "").strip()
+        if resumen and len(resumen) > 80:
+            resumen = resumen[:77] + "..."
+        if resumen and estado in ("error", "espera", "pendiente"):
+            return f"{etiqueta}: {resumen}"
+        return etiqueta
 
     @api.model
     def _fe_payload_item_cola_dashboard(self, fila):
@@ -733,8 +1076,16 @@ class Ae360FeConfigPanel(models.AbstractModel):
             "actualizado": fila.get("write_date") or "",
             "monto": fila.get("amount_total") or 0.0,
             "moneda": moneda[1] if isinstance(moneda, list) and len(moneda) > 1 else "",
-            "mensaje": (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip(),
+            "mensaje": self._fe_mensaje_hacienda_corta_dashboard(fila),
+            "correo_estado": fila.get("l10n_cr_fe_correo_estado") or "na",
+            "correo_etiqueta": self._fe_etiqueta_correo_dashboard(
+                fila.get("l10n_cr_fe_correo_estado"),
+                fila.get("l10n_cr_fe_correo_mensaje"),
+            ),
+            "correo_mensaje": (fila.get("l10n_cr_fe_correo_mensaje") or "").strip(),
             "puede_enviar_manual": puede_enviar,
+            "puede_consultar_hacienda": self._fe_puede_consultar_hacienda_dashboard(fila),
+            "puede_reemitir_prueba": self._fe_puede_reemitir_prueba_dashboard(fila),
             "puede_devolver_cola": puede_devolver,
             "tiene_archivos_fe": bool(
                 move
@@ -752,8 +1103,8 @@ class Ae360FeConfigPanel(models.AbstractModel):
         if not self._usuario_puede_panel_fe():
             raise AccessError(_("No tiene permiso para ver errores FE."))
         move_model = self.env["account.move"].sudo()
-        move_model._l10n_cr_fe_normalizar_errores_previos_a_pendiente()
         dominio_errores = move_model._l10n_cr_fe_dominio_errores_hacienda_panel()
+        total_rechazados = move_model.search_count(dominio_errores)
         filas = move_model.search_read(
             dominio_errores,
             [
@@ -764,10 +1115,12 @@ class Ae360FeConfigPanel(models.AbstractModel):
                 "l10n_cr_fe_consecutivo",
                 "l10n_cr_fe_mensaje_hacienda",
                 "l10n_cr_fe_fecha_envio",
+                "l10n_cr_fe_correo_estado",
+                "l10n_cr_fe_correo_mensaje",
                 "invoice_date",
             ],
             limit=25,
-            order="write_date desc",
+            order="l10n_cr_fe_consecutivo desc, id desc",
         )
         salida_filas = []
         for fila in filas:
@@ -778,42 +1131,53 @@ class Ae360FeConfigPanel(models.AbstractModel):
         desde = fields.Datetime.now() - timedelta(days=7)
         recientes = move_model.search_read(
             dominio_errores + [("write_date", ">=", desde)],
-            ["l10n_cr_fe_estado", "l10n_cr_fe_mensaje_hacienda"],
+            ["id", "l10n_cr_fe_estado", "l10n_cr_fe_mensaje_hacienda", "l10n_cr_fe_xml_respuesta"],
             limit=500,
             order="write_date desc",
         )
         contador = Counter()
         for fila in recientes:
-            mensaje = (fila.get("l10n_cr_fe_mensaje_hacienda") or "").strip() or _("Sin mensaje")
-            if len(mensaje) > 120:
-                mensaje = mensaje[:117] + "..."
+            mensaje = self._fe_mensaje_hacienda_corta_dashboard(fila)
             estado = fila.get("l10n_cr_fe_estado") or "na"
             contador[(mensaje, estado)] += 1
         resumen = [
             {"mensaje": mensaje, "estado": estado, "cantidad": cantidad}
             for (mensaje, estado), cantidad in contador.most_common(10)
         ]
-        return {"filas": salida_filas, "resumen": resumen}
+        return {"filas": salida_filas, "resumen": resumen, "total": total_rechazados}
 
     @api.model
     def obtener_colas_dashboard(self):
         if not self._usuario_puede_panel_fe():
             raise AccessError(_("No tiene permiso para ver colas FE."))
         move_model = self.env["account.move"].sudo()
-        move_model._l10n_cr_fe_normalizar_errores_previos_a_pendiente()
+        move_model._l10n_cr_fe_mantenimiento_colas_dashboard()
         dominio_base = [("move_type", "in", ["out_invoice", "out_refund"])]
         dominio_sin_envio = move_model._l10n_cr_fe_dominio_ventas_pagadas_sin_envio()
 
+        conteos_por_estado = {
+            fila["l10n_cr_fe_estado"]: fila.get("l10n_cr_fe_estado_count", fila.get("__count", 0))
+            for fila in move_model.read_group(
+                dominio_base,
+                ["l10n_cr_fe_estado"],
+                ["l10n_cr_fe_estado"],
+            )
+        }
+
         def contar(estado):
-            return move_model.search_count(dominio_base + [("l10n_cr_fe_estado", "=", estado)])
+            return int(conteos_por_estado.get(estado, 0))
 
         pendiente_sin_envio = move_model.search_count(dominio_sin_envio)
-        ids_sin_envio = move_model.search(dominio_sin_envio, limit=500).ids
-        ids_en_proceso = move_model.search(
-            dominio_base + [("l10n_cr_fe_estado", "in", ["en_cola", "procesando"])],
-            limit=500,
+        ids_sin_envio = move_model.search(
+            dominio_sin_envio, order="write_date desc, id desc", limit=200
         ).ids
-        ids_items = list(dict.fromkeys(ids_sin_envio + ids_en_proceso))
+        ids_en_tramite = move_model.search(
+            dominio_base + [("l10n_cr_fe_estado", "in", list(_ESTADOS_FE_EN_TRAMITE_COLA))],
+            order="write_date desc, id desc",
+            limit=200,
+        ).ids
+        # Priorizar envíos recientes en trámite; luego pendientes de envío.
+        ids_items = list(dict.fromkeys(ids_en_tramite + ids_sin_envio))[:400]
         en_cola_items = move_model.search_read(
             [("id", "in", ids_items)] if ids_items else [("id", "=", 0)],
             [
@@ -827,11 +1191,14 @@ class Ae360FeConfigPanel(models.AbstractModel):
                 "write_date",
                 "amount_total",
                 "currency_id",
+                "l10n_cr_fe_correo_estado",
+                "l10n_cr_fe_correo_mensaje",
             ],
-            limit=50,
-            order="write_date asc, id asc",
+            limit=100,
+            order="write_date desc, id desc",
         )
         items = [self._fe_payload_item_cola_dashboard(fila) for fila in en_cola_items]
+        compania = self.env.company
         cron_emision = self.env.ref(
             "ae360_fe.cron_fe_emitir_ventas_pagadas_pendientes",
             raise_if_not_found=False,
@@ -862,6 +1229,10 @@ class Ae360FeConfigPanel(models.AbstractModel):
                 "activo": cron_activo,
                 "intervalo_texto": intervalo_texto,
                 "proxima_ejecucion": fields.Datetime.to_string(cron_proxima) if cron_proxima else "",
+                "intervalo_min": int(compania.l10n_cr_fe_cron_emision_intervalo_min or 15),
+                "lote_max": int(compania.l10n_cr_fe_cron_emision_lote or 10),
+                "correo_auto": bool(compania.l10n_cr_fe_correo_auto_tras_emision),
+                "correo_intervalo_seg": int(compania.l10n_cr_fe_correo_intervalo_seg or 45),
             },
         }
 
@@ -876,7 +1247,7 @@ class Ae360FeConfigPanel(models.AbstractModel):
         else:
             facturas = move_model.search(
                 move_model._l10n_cr_fe_dominio_ventas_pagadas_sin_envio(),
-                limit=40,
+                limit=move_model._l10n_cr_fe_limite_lote_cron_emision(),
                 order="id asc",
             )
         if not facturas:

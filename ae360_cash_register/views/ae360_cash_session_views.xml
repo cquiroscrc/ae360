@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ae360_cash_session_tree" model="ir.ui.view">
+        <field name="name">ae360.cash.session.list</field>
+        <field name="model">ae360.cash.session</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'open'"
+                  decoration-muted="state == 'closed'">
+                <field name="name"/>
+                <field name="register_id"/>
+                <field name="user_id"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'open'"
+                       decoration-info="state == 'closed'"/>
+                <field name="opened_at"/>
+                <field name="closed_at"/>
+                <field name="cash_opening"/>
+                <field name="total_payments"/>
+                <field name="cash_difference"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ae360_cash_session_form" model="ir.ui.view">
+        <field name="name">ae360.cash.session.form</field>
+        <field name="model">ae360.cash.session</field>
+        <field name="arch" type="xml">
+            <form string="Sesión de caja">
+                <header>
+                    <button name="action_close_session_wizard"
+                            type="object"
+                            string="Cerrar caja"
+                            class="btn-primary"
+                            invisible="state != 'open'"/>
+                    <button name="action_print_z_report"
+                            type="object"
+                            string="Imprimir reporte Z"
+                            invisible="state != 'closed'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="opening,open,closing,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_payments"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-money">
+                            <field name="payment_count" widget="statinfo" string="Pagos"/>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="register_id"/>
+                            <field name="user_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="opened_at"/>
+                            <field name="closed_at"/>
+                            <field name="cash_opening"/>
+                            <field name="cash_theoretical"/>
+                            <field name="cash_counted"/>
+                            <field name="cash_difference"/>
+                            <field name="total_payments"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Pagos">
+                            <field name="payment_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                    <field name="partner_id"/>
+                                    <field name="amount"/>
+                                    <field name="ae360_custom_payment_type_id"/>
+                                    <field name="ae360_collected_by_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas">
+                            <group>
+                                <field name="opening_notes"/>
+                                <field name="closing_notes"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ae360_cash_session" model="ir.actions.act_window">
+        <field name="name">Sesiones de caja</field>
+        <field name="res_model">ae360.cash.session</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_ae360_open_cash_session" model="ir.actions.server">
+        <field name="name">Abrir caja</field>
+        <field name="model_id" ref="model_ae360_cash_session"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_my_session()</field>
+    </record>
+</odoo>

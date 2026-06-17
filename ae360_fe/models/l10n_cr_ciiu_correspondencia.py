@@ -45,8 +45,16 @@ def _es_fila_encabezado_o_vacia(primera_celda: str) -> bool:
 class L10nCrCiiuCorrespondencia(models.Model):
     _name = "l10n_cr.ciiu.correspondencia"
     _description = "Correspondencia CIIU3 ATV / CIIU4 TRIBU-CR"
-    _order = "codigo_ciiu4, codigo_atv"
+    _order = "codigo_subclase_tribu, codigo_atv"
     _rec_name = "name"
+    _rec_names_search = [
+        "codigo_atv",
+        "codigo_ciiu4",
+        "codigo_subclase_tribu",
+        "nombre_atv",
+        "nombre_subclase_tribu",
+        "name",
+    ]
 
     active = fields.Boolean(string="Activo", default=True)
     name = fields.Char(string="Nombre", compute="_compute_name", store=True)
@@ -78,7 +86,7 @@ class L10nCrCiiuCorrespondencia(models.Model):
         string="Código CIIU 4 (6 dígitos FE)",
         required=True,
         index=True,
-        help="Código de 6 dígitos usado en CodigoActividadEmisor / Receptor del XML v4.4.",
+        help="Referencia numérica CIIU4 (6 dígitos). En el XML FE se usa codigo_subclase_tribu (p. ej. 4530.0).",
     )
 
     source_url = fields.Char(string="Fuente", readonly=True)
@@ -94,55 +102,45 @@ class L10nCrCiiuCorrespondencia(models.Model):
     ]
 
     @api.depends(
-        "codigo_ciiu4",
         "codigo_subclase_tribu",
         "nombre_subclase_tribu",
         "codigo_atv",
         "nombre_atv",
+        "codigo_ciiu4",
     )
     def _compute_name(self):
         for registro in self:
-            partes = []
-            if registro.codigo_ciiu4:
-                partes.append(registro.codigo_ciiu4)
-            if registro.nombre_subclase_tribu:
-                partes.append(registro.nombre_subclase_tribu)
-            elif registro.nombre_atv:
-                partes.append(registro.nombre_atv)
-            registro.name = " — ".join(partes) if partes else registro.codigo_atv or ""
+            registro.name = registro._etiqueta_actividad_ciiu()
 
-    def name_get(self):
-        resultado = []
+    @api.depends(
+        "codigo_subclase_tribu",
+        "nombre_subclase_tribu",
+        "codigo_atv",
+        "nombre_atv",
+        "codigo_ciiu4",
+    )
+    def _compute_display_name(self):
         for registro in self:
-            codigo_fe = (registro.codigo_ciiu4 or "").strip()
-            subclase = (registro.codigo_subclase_tribu or "").strip()
-            nombre_s = (registro.nombre_subclase_tribu or "").strip()
-            if codigo_fe and subclase:
-                etiqueta = f"[{codigo_fe}] {subclase} — {nombre_s}"
-            elif codigo_fe:
-                etiqueta = f"[{codigo_fe}] {nombre_s}" if nombre_s else codigo_fe
-            else:
-                etiqueta = registro.name or nombre_s or subclase
-            resultado.append((registro.id, (etiqueta or "")[:200]))
-        return resultado
+            registro.display_name = registro._etiqueta_actividad_ciiu()
 
-    @api.model
-    def name_search(self, name="", args=None, operator="ilike", limit=100):
-        args = args or []
-        if not name:
-            return self.search(args, limit=limit).name_get()
-        dominio = [
-            "|",
-            "|",
-            "|",
-            "|",
-            ("codigo_ciiu4", operator, name),
-            ("codigo_subclase_tribu", operator, name),
-            ("nombre_subclase_tribu", operator, name),
-            ("codigo_atv", operator, name),
-            ("nombre_atv", operator, name),
-        ]
-        return self.search(args + dominio, limit=limit).name_get()
+    def _etiqueta_actividad_ciiu(self):
+        """Etiqueta unificada: CIIU3 (ATV), CIIU4 (TRIBU) y descripción."""
+        self.ensure_one()
+        ciiu3 = (self.codigo_atv or "").strip()
+        subclase = (self.codigo_subclase_tribu or "").strip()
+        ciiu4_num = (self.codigo_ciiu4 or "").strip()
+        nombre = (self.nombre_subclase_tribu or self.nombre_atv or "").strip()
+        codigos = []
+        if ciiu3:
+            codigos.append(f"CIIU3 {ciiu3}")
+        if subclase:
+            codigos.append(f"CIIU4 {subclase}")
+        elif ciiu4_num:
+            codigos.append(f"CIIU4 {ciiu4_num}")
+        prefijo = " · ".join(codigos)
+        if nombre:
+            return f"{prefijo} — {nombre}"[:200] if prefijo else nombre[:200]
+        return prefijo[:200]
 
     def action_sincronizar_desde_hacienda(self):
         if not (

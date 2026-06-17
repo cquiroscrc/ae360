@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_ae360_cash_root"
+              name="Cajas AE360"
+              parent="account.menu_finance"
+              sequence="35"
+              groups="ae360_cash_register.group_collector,ae360_cash_register.group_cashier,ae360_cash_register.group_cash_manager"/>
+
+    <menuitem id="menu_ae360_open_session"
+              name="Abrir / mi sesión"
+              parent="menu_ae360_cash_root"
+              action="action_ae360_open_cash_session"
+              sequence="10"
+              groups="ae360_cash_register.group_collector,ae360_cash_register.group_cashier"/>
+
+    <menuitem id="menu_ae360_customer_invoices_collector"
+              name="Facturas de cliente"
+              parent="menu_ae360_cash_root"
+              action="account.action_move_out_invoice"
+              sequence="18"
+              groups="ae360_cash_register.group_collector"/>
+
+    <menuitem id="menu_ae360_customer_invoices_collector"
+              name="Facturas de cliente"
+              parent="menu_ae360_cash_root"
+              action="account.action_move_out_invoice"
+              sequence="18"
+              groups="ae360_cash_register.group_collector"/>
+
+    <menuitem id="menu_ae360_invoices_to_collect"
+              name="Facturas por Validar"
+              parent="menu_ae360_cash_root"
+              action="action_ae360_invoices_to_collect"
+              sequence="20"
+              groups="ae360_cash_register.group_cashier"/>
+
+    <menuitem id="menu_ae360_cash_sessions"
+              name="Sesiones de caja"
+              parent="menu_ae360_cash_root"
+              action="action_ae360_cash_session"
+              sequence="30"
+              groups="ae360_cash_register.group_collector,ae360_cash_register.group_cashier,ae360_cash_register.group_cash_manager"/>
+
+    <menuitem id="menu_ae360_cash_registers"
+              name="Cajas físicas"
+              parent="menu_ae360_cash_root"
+              action="action_ae360_cash_register"
+              sequence="40"
+              groups="ae360_cash_register.group_cash_manager"/>
+
+    <menuitem id="menu_ae360_custom_payment_type"
+              name="Tipos de pago"
+              parent="ae360.menu_ae360_app_root"
+              action="action_ae360_custom_payment_type"
+              sequence="20"
+              groups="account.group_account_manager"/>
+</odoo>

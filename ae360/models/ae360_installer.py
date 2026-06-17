@@ -20,6 +20,7 @@ class AE360InstallerWizard(models.TransientModel):
     install_fe = fields.Boolean(string="Facturación Electrónica CR", default=True)
     install_recepcion = fields.Boolean(string="Recepción de Comprobantes CR", default=True)
     install_impresion = fields.Boolean(string="Impresión AE360", default=False)
+    install_cash_register = fields.Boolean(string="Cajas AE360", default=True)
 
     fe_state = fields.Selection(
         selection=[
@@ -70,6 +71,24 @@ class AE360InstallerWizard(models.TransientModel):
         ],
         compute="_compute_module_states",
     )
+    cash_register_state = fields.Selection(
+        selection=[
+            ("installed", "Instalado"),
+            ("to_install", "Listo para instalar"),
+            ("missing", "No encontrado"),
+        ],
+        compute="_compute_module_states",
+    )
+
+    @api.model
+    def _ae360_cash_module_name(self):
+        """Nombre del módulo de cajas (renombrado desde ae360_custom_payment)."""
+        module_model = self._ae360_modulo_modelo()
+        if module_model.search([("name", "=", "ae360_cash_register")], limit=1):
+            return "ae360_cash_register"
+        if module_model.search([("name", "=", "ae360_custom_payment")], limit=1):
+            return "ae360_custom_payment"
+        return "ae360_cash_register"
 
     @api.model
     def _ae360_modulo_modelo(self):
@@ -97,7 +116,9 @@ class AE360InstallerWizard(models.TransientModel):
             "install_fe": True,
             "install_recepcion": True,
             "install_impresion": False,
+            "install_cash_register": True,
         }
+        cash_module = self._ae360_cash_module_name()
         mapeo_campo_modulo = [
             ("install_busqueda_avanzada", "product_search_mask_base"),
             ("install_busqueda_avanzada_pos", "product_search_mask_pos"),
@@ -105,6 +126,7 @@ class AE360InstallerWizard(models.TransientModel):
             ("install_fe", "ae360_fe"),
             ("install_recepcion", "ae360_fe_reception"),
             ("install_impresion", "ae360_print"),
+            ("install_cash_register", cash_module),
         ]
         for campo, nombre_modulo in mapeo_campo_modulo:
             if fields_list and campo not in fields_list:
@@ -122,13 +144,20 @@ class AE360InstallerWizard(models.TransientModel):
         "install_fe",
         "install_recepcion",
         "install_impresion",
+        "install_cash_register",
     )
     def _compute_module_states(self):
         module_model = self._ae360_modulo_modelo()
+        module_names = self._module_names()
         modules = {
             module.name: module.state
-            for module in module_model.search([("name", "in", self._module_names())])
+            for module in module_model.search([("name", "in", module_names)])
         }
+        cash_module = self._ae360_cash_module_name()
+        cash_installed = (
+            modules.get("ae360_cash_register") == "installed"
+            or modules.get("ae360_custom_payment") == "installed"
+        )
         state_map = {
             "installed": "installed",
             "to install": "to_install",
@@ -143,6 +172,10 @@ class AE360InstallerWizard(models.TransientModel):
             wizard.busqueda_pos_state = state_map.get(modules.get("product_search_mask_pos"), "missing")
             wizard.imagenes_state = state_map.get(modules.get("ae360_product_image_admin"), "missing")
             wizard.estado_impresion = state_map.get(modules.get("ae360_print"), "missing")
+            if cash_installed:
+                wizard.cash_register_state = "installed"
+            else:
+                wizard.cash_register_state = state_map.get(modules.get(cash_module), "missing")
 
     @api.model
     def _module_names(self):
@@ -153,6 +186,8 @@ class AE360InstallerWizard(models.TransientModel):
             "ae360_fe",
             "ae360_fe_reception",
             "ae360_print",
+            "ae360_cash_register",
+            "ae360_custom_payment",
         ]
 
     def _notificacion_tras_cerrar_modal(self, titulo, mensaje):
@@ -220,6 +255,8 @@ class AE360InstallerWizard(models.TransientModel):
             requested.append("ae360_fe_reception")
         if self.install_impresion:
             requested.append("ae360_print")
+        if self.install_cash_register:
+            requested.append(self._ae360_cash_module_name())
 
         expanded = set(requested)
         if "product_search_mask_pos" in expanded:
@@ -237,7 +274,13 @@ class AE360InstallerWizard(models.TransientModel):
                 ]
             ).mapped("name")
         )
-        todo_ae360_instalado = len(nombres_instalados) == len(self._module_names())
+        todo_ae360_instalado = (
+            len(nombres_instalados.intersection(set(self._module_names()))) >= 7
+            and (
+                "ae360_cash_register" in nombres_instalados
+                or "ae360_custom_payment" in nombres_instalados
+            )
+        )
 
         if not requested:
             if todo_ae360_instalado:

@@ -11,9 +11,9 @@
                 <button
                     name="action_ae360_imprimir_ticket_termico"
                     type="object"
-                    string="Imprimir"
+                    string="Imprimir directo" title="Impresión ESC/POS, rollo térmico o nativa mediante el asistente AE360"
                     class="btn-secondary"
-                    invisible="move_type not in ('out_invoice', 'out_refund', 'in_invoice')"
+                    invisible="state != 'posted' or move_type not in ('out_invoice', 'out_refund', 'in_invoice')"
                     groups="account.group_account_invoice"
                 />
             </xpath>

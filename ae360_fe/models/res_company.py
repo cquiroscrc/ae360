@@ -88,11 +88,11 @@ class ResCompany(models.Model):
         help="Correspondencia oficial ATV CIIU3 / TRIBU-CR CIIU4 (Hacienda).",
     )
     l10n_cr_fe_actividad = fields.Char(
-        string="Código CIIU 4 (FE)",
+        string="Código actividad TRIBU (FE)",
         compute="_compute_l10n_cr_fe_actividad_codigo",
         inverse="_inverse_l10n_cr_fe_actividad_codigo",
         store=True,
-        help="Se rellena al elegir actividad del catálogo; 6 dígitos para el XML.",
+        help="Subclase TRIBU-CR inscrita en el RUT (p. ej. 4530.0) para CodigoActividadEmisor.",
     )
     l10n_cr_ciiu_codigo_atv = fields.Char(
         related="l10n_cr_fe_actividad_id.codigo_atv",
@@ -120,11 +120,11 @@ class ResCompany(models.Model):
         readonly=True,
     )
 
-    @api.depends("l10n_cr_fe_actividad_id", "l10n_cr_fe_actividad_id.codigo_ciiu4")
+    @api.depends("l10n_cr_fe_actividad_id", "l10n_cr_fe_actividad_id.codigo_subclase_tribu")
     def _compute_l10n_cr_fe_actividad_codigo(self):
         for empresa in self:
             empresa.l10n_cr_fe_actividad = (
-                empresa.l10n_cr_fe_actividad_id.codigo_ciiu4 or ""
+                empresa.l10n_cr_fe_actividad_id.codigo_subclase_tribu or ""
             )
 
     def _inverse_l10n_cr_fe_actividad_codigo(self):
@@ -134,9 +134,34 @@ class ResCompany(models.Model):
             if not codigo:
                 empresa.l10n_cr_fe_actividad_id = False
                 continue
-            empresa.l10n_cr_fe_actividad_id = Catalogo.search(
-                [("codigo_ciiu4", "=", codigo)], limit=1
-            )
+            registro_actual = empresa.l10n_cr_fe_actividad_id
+            if registro_actual and codigo in {
+                (registro_actual.codigo_atv or "").strip(),
+                (registro_actual.codigo_subclase_tribu or "").strip(),
+                (registro_actual.codigo_ciiu4 or "").strip(),
+            }:
+                continue
+            por_atv = Catalogo.search([("codigo_atv", "=", codigo)], limit=1)
+            if por_atv:
+                empresa.l10n_cr_fe_actividad_id = por_atv
+                continue
+            por_subclase = Catalogo.search([("codigo_subclase_tribu", "=", codigo)])
+            if len(por_subclase) == 1:
+                empresa.l10n_cr_fe_actividad_id = por_subclase
+                continue
+            por_ciiu4 = Catalogo.search([("codigo_ciiu4", "=", codigo)], limit=1)
+            empresa.l10n_cr_fe_actividad_id = por_ciiu4
+
+    def l10n_cr_fe_codigo_actividad_emisor_xml(self):
+        """Subclase TRIBU-CR para «CodigoActividadEmisor» (p. ej. 4530.0, inscrita en RUT)."""
+        self.ensure_one()
+        registro = self.l10n_cr_fe_actividad_id
+        if registro:
+            subclase = (registro.codigo_subclase_tribu or "").strip()
+            if subclase:
+                return subclase
+        return (self.l10n_cr_fe_actividad or "").strip()
+
 
     l10n_cr_fe_ambiente = fields.Selection(
         [
@@ -233,6 +258,38 @@ class ResCompany(models.Model):
             "Si faltan los archivos en el servidor, se indica ejecutar la sincronización XSD."
         ),
     )
+    l10n_cr_fe_cron_emision_intervalo_min = fields.Integer(
+        string="Intervalo cron emisión automática (min)",
+        default=15,
+        help="Cada cuántos minutos el planificador busca ventas pagadas sin envío a Hacienda.",
+    )
+    l10n_cr_fe_cron_emision_lote = fields.Integer(
+        string="Máximo comprobantes por ejecución del cron",
+        default=10,
+        help="Límite de facturas a procesar en cada pasada del planificador (evita picos de carga).",
+    )
+    l10n_cr_fe_correo_auto_tras_emision = fields.Boolean(
+        string="Enviar correo al cliente tras emisión FE",
+        default=True,
+        help="Encola el envío por correo (PDF y XML) cuando la emisión a Hacienda termina con éxito.",
+    )
+    l10n_cr_fe_correo_intervalo_seg = fields.Integer(
+        string="Segundos entre correos FE",
+        default=45,
+        help="Pausa mínima entre correos automáticos para reducir bloqueos del servidor SMTP.",
+    )
+
+    def _l10n_cr_fe_sincronizar_cron_emision(self):
+        """Aplica intervalo del cron de emisión según la compañía activa."""
+        self.ensure_one()
+        cron = self.env.ref(
+            "ae360_fe.cron_fe_emitir_ventas_pagadas_pendientes",
+            raise_if_not_found=False,
+        )
+        if not cron:
+            return
+        minutos = max(5, min(int(self.l10n_cr_fe_cron_emision_intervalo_min or 15), 1440))
+        cron.sudo().write({"interval_number": minutos, "interval_type": "minutes"})
 
     def _l10n_cr_fe_certificado_raw_para_crypto(self):
         """Bytes DER del .p12 listos para ``cryptography`` (nunca placeholder ``bin_size``).
@@ -586,7 +643,7 @@ class ResCompany(models.Model):
         contrasena = (comp.l10n_cr_fe_contrasena_atv or "").strip()
         if not usuario or not contrasena:
             raise UserError(_("Configure el usuario y contraseña ATV antes de probar la conexión."))
-        from odoo.addons.ae360_fe.cr_fe_services.hacienda_client import probar_conexion_fe_compania
+        from odoo.addons.ae360_fe.cr_fe_services.hacienda.hacienda_client import probar_conexion_fe_compania
 
         timeout = int(comp.l10n_cr_fe_timeout or 20)
         return probar_conexion_fe_compania(

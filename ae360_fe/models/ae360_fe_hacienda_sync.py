@@ -32,7 +32,7 @@ class Ae360FeHaciendaSync(models.AbstractModel):
         if not self._puede_sincronizar_fuentes_hacienda():
             raise AccessError(_("Solo administradores o responsables de contabilidad pueden sincronizar los XSD."))
         try:
-            from odoo.addons.ae360_fe.cr_fe_services.xsd_sync import sincronizar_todos_los_esquemas_v44
+            from odoo.addons.ae360_fe.cr_fe_services.xsd.xsd_sync import sincronizar_todos_los_esquemas_v44
 
             resultado = sincronizar_todos_los_esquemas_v44()
         except Exception as exc:  # noqa: BLE001

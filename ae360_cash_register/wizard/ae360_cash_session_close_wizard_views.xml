@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ae360_cash_session_close_wizard_form" model="ir.ui.view">
+        <field name="name">ae360.cash.session.close.wizard.form</field>
+        <field name="model">ae360.cash.session.close.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cerrar caja">
+                <group>
+                    <field name="session_id"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="payment_count"/>
+                    <field name="total_payments"/>
+                    <field name="cash_theoretical"/>
+                    <field name="cash_counted" widget="ae360_payment_amount" digits="[16, 2]"/>
+                    <field name="cash_difference"/>
+                    <field name="closing_notes"/>
+                </group>
+                <footer>
+                    <button name="action_close_session"
+                            type="object"
+                            string="Cerrar e imprimir Z"
+                            class="btn-primary"/>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

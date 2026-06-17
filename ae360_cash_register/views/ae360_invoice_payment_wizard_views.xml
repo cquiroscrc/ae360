@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ae360_invoice_payment_wizard_form" model="ir.ui.view">
+        <field name="name">ae360.invoice.payment.wizard.form</field>
+        <field name="model">ae360.invoice.payment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Registrar pagos" class="o_ae360_payment_wizard">
+                <field name="modo" invisible="1"/>
+
+                <!-- Dynamic title based on mode -->
+                <h3 invisible="modo != 'cobro'" class="text-primary mb-1">
+                    Paso 1 — Registrar cobro
+                </h3>
+                <p invisible="modo != 'cobro'" class="text-muted small mb-3">
+                    Declare la forma de pago del cliente.  Al confirmar, la factura electrónica
+                    se envía a Hacienda de inmediato.  El pago físico se confirma luego por el cajero.
+                </p>
+                <h3 invisible="modo != 'pago' or not es_confirmacion_cajero" class="text-primary mb-1">
+                    Paso 2 — Confirmar Pago
+                </h3>
+                <p invisible="modo != 'pago' or not es_confirmacion_cajero" class="text-muted small mb-3">
+                    Confirme la recepción del dinero, SINPE o autorización de tarjeta y
+                    cierre el pago declarado por el cobrador.
+                </p>
+                <h3 invisible="modo != 'pago' or es_confirmacion_cajero" class="text-primary mb-1">
+                    Paso 2 — Registrar pago
+                </h3>
+                <p invisible="modo != 'pago' or es_confirmacion_cajero" class="text-muted small mb-3">
+                    Confirme la recepción del dinero, SINPE o autorización de tarjeta y
+                    registre el pago final.
+                </p>
+
+                <group col="2">
+                    <group>
+                        <field name="move_id"/>
+                        <field name="partner_id"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="register_allowed" invisible="1"/>
+                        <field name="es_confirmacion_cajero" invisible="1"/>
+                        <field name="amount_due" readonly="1"/>
+                        <field name="amount_paid" readonly="1"/>
+                        <field name="amount_remaining" readonly="1"
+                               decoration-danger="amount_remaining &lt; 0"
+                               decoration-warning="amount_remaining &gt; 0"/>
+                        <field name="amount_cash_change" readonly="1"
+                               invisible="amount_cash_change &lt;= 0"/>
+                    </group>
+                    <group>
+                        <field name="payment_date"/>
+                        <field name="communication"/>
+                    </group>
+                </group>
+                <separator string="Medios de pago"/>
+                <p class="text-muted mb-2">
+                    Elija un medio con los botones. «Monto» es lo aplicado al saldo;
+                    «Comprobante» solo en SINPE, tarjeta, cheque o transferencia.
+                    En efectivo puede superar el saldo (vuelto). Los demás medios no pueden superar el saldo.
+                </p>
+                <widget name="ae360_payment_type_buttons"/>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="0" delete="1">
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="is_cash" column_invisible="1"/>
+                        <field name="requires_reference" column_invisible="1"/>
+                        <field name="reference_label" column_invisible="1"/>
+                        <field name="cash_amount_received" column_invisible="1"/>
+                        <field name="cash_change" column_invisible="1"/>
+                        <field name="payment_type_id"
+                               readonly="1"
+                               force_save="1"
+                               string="Medio"/>
+                        <field name="amount" string="Monto" widget="ae360_payment_amount" digits="[16, 2]"/>
+                        <field name="reference"
+                               string="Comprobante"
+                               invisible="not requires_reference"
+                               optional="show"
+                               placeholder="N.° SINPE, autorización, cheque…"/>
+                    </list>
+                </field>
+                <footer>
+                    <!-- Modo cobro -->
+                    <button name="action_register_payments"
+                            type="object"
+                            string="Registrar cobro"
+                            class="btn-primary"
+                            invisible="not register_allowed or modo != 'cobro'"
+                            data-hotkey="q"/>
+                    <!-- Modo pago — cajero Flujo 2 -->
+                    <button name="action_register_payments"
+                            type="object"
+                            string="Confirmar Pago"
+                            class="btn-primary"
+                            invisible="not register_allowed or modo != 'pago' or not es_confirmacion_cajero"
+                            data-hotkey="q"/>
+                    <!-- Modo pago — caja directa -->
+                    <button name="action_register_payments"
+                            type="object"
+                            string="Registrar pago"
+                            class="btn-primary"
+                            invisible="not register_allowed or modo != 'pago' or es_confirmacion_cajero"
+                            data-hotkey="q"/>
+                    <button string="Descartar" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

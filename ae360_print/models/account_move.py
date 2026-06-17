@@ -25,6 +25,14 @@ class AccountMove(models.Model):
         groups="account.group_account_invoice",
     )
 
+    def _ae360_nombre_cliente_comprobante(self):
+        """Nombre mostrado en impresión, sin alterar la ficha del cliente."""
+        self.ensure_one()
+        nombre_manual = ""
+        if "ae360_partner_display_name" in self._fields:
+            nombre_manual = (self.ae360_partner_display_name or "").strip()
+        return nombre_manual or (self.partner_id.name or "").strip()
+
     def _ae360_lineas_producto_ticket(self):
         self.ensure_one()
         return self.invoice_line_ids.filtered(
@@ -335,7 +343,7 @@ class AccountMove(models.Model):
                 "tipo_ejemplar": tipo_ejemplar,
             },
             "cliente": {
-                "nombre": (partner.name or "").strip(),
+                "nombre": self._ae360_nombre_cliente_comprobante(),
                 "vat": (partner.vat or "").strip(),
                 "email": correo,
                 "termino_pago": termino,

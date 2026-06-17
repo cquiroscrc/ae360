@@ -10,12 +10,11 @@
                     <button name="action_sincronizar_desde_hacienda" type="object"
                             string="Sincronizar desde Hacienda" class="btn-primary"/>
                 </header>
-                <field name="codigo_ciiu4" string="CIIU4 (FE)"/>
-                <field name="nombre_subclase_tribu" string="Nombre CIIU4"/>
-                <field name="codigo_subclase_tribu" optional="show"/>
-                <field name="especialidad_tribu" optional="show"/>
-                <field name="codigo_atv" string="Cód. ATV"/>
-                <field name="nombre_atv" string="Nombre ATV (CIIU3)" optional="show"/>
+                <field name="name" string="Actividad"/>
+                <field name="codigo_atv" string="CIIU3 (ATV)"/>
+                <field name="codigo_subclase_tribu" string="CIIU4 (TRIBU)"/>
+                <field name="codigo_ciiu4" string="CIIU4 num." optional="show"/>
+                <field name="nombre_subclase_tribu" string="Descripción"/>
                 <field name="source_fetched_at" optional="hide"/>
                 <field name="active" optional="hide"/>
             </list>
@@ -27,11 +26,12 @@
         <field name="model">l10n_cr.ciiu.correspondencia</field>
         <field name="arch" type="xml">
             <search string="Buscar actividad CIIU">
-                <field name="codigo_ciiu4"/>
-                <field name="codigo_atv"/>
-                <field name="nombre_subclase_tribu"/>
-                <field name="nombre_atv"/>
-                <field name="codigo_subclase_tribu"/>
+                <field name="codigo_atv" string="CIIU3 (ATV)" filter_domain="['|', ('codigo_atv', 'ilike', self), ('nombre_atv', 'ilike', self)]"/>
+                <field name="codigo_subclase_tribu" string="CIIU4 (TRIBU)" filter_domain="['|', '|', ('codigo_subclase_tribu', 'ilike', self), ('codigo_ciiu4', 'ilike', self), ('nombre_subclase_tribu', 'ilike', self)]"/>
+                <field name="codigo_ciiu4" string="CIIU4 numérico"/>
+                <field name="nombre_subclase_tribu" string="Descripción CIIU4"/>
+                <field name="nombre_atv" string="Descripción CIIU3"/>
+                <field name="name" string="Actividad"/>
                 <filter string="Activos" name="activos" domain="[('active', '=', True)]"/>
             </search>
         </field>

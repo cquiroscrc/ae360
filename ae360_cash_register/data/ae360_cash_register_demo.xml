@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_ae360_cash_session" model="ir.sequence">
+        <field name="name">Sesión de caja AE360</field>
+        <field name="code">ae360.cash.session</field>
+        <field name="prefix">CAJA/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

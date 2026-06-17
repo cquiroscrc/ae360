@@ -60,4 +60,14 @@
         <field name="active">True</field>
     </record>
 
+    <record id="cron_fe_enviar_correos_pendientes" model="ir.cron">
+        <field name="name">FE CR — Enviar correos pendientes (PDF/XML)</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="state">code</field>
+        <field name="code">model.cron_l10n_cr_fe_enviar_correos_pendientes()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+
 </odoo>

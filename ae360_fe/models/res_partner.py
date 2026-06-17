@@ -9,6 +9,9 @@ from .l10n_cr_ubicacion import (
     codigo_xml_provincia_cr,
 )
 
+_TIPO_IDENTIFICACION_CONSUMIDOR_FINAL_CR = "06"
+
+
 _L10N_CR_UBICACION_M2O_FIELDS_PARTNER = frozenset(
     {
         "l10n_cr_ubicacion_provincia_id",
@@ -159,6 +162,46 @@ class ResPartner(models.Model):
         "l10n_cr.ubicacion.barrio",
         string="Barrio (catálogo)",
     )
+
+    def l10n_cr_fe_es_consumidor_final(self):
+        """True si el contacto es «No contribuyente» (catálogo 06) — candidato a Tiquete Electrónico."""
+        self.ensure_one()
+        return (self.l10n_cr_cedula_tipo or "").strip() == _TIPO_IDENTIFICACION_CONSUMIDOR_FINAL_CR
+
+    @api.model
+    def l10n_cr_fe_resolver_tipo_comprobante_venta(self, move_type, partner, tiene_nota_debito=False):
+        """Resuelve 01/02/03/04 para ventas (account.move y futuro POS).
+
+        - ``06`` en el receptor → Tiquete (04).
+        - Contribuyente con identificación → Factura (01) o ND (02).
+        """
+        if move_type == "out_refund":
+            return "03"
+        if move_type == "out_invoice":
+            if tiene_nota_debito:
+                return "02"
+            receptor = partner.commercial_partner_id if partner else self.env["res.partner"]
+            if receptor and receptor.l10n_cr_fe_es_consumidor_final():
+                return "04"
+            return "01"
+        return ""
+
+    @api.model
+    def l10n_cr_fe_get_consumidor_final(self):
+        """Contacto «Consumidor final» (xmlid o búsqueda por nombre + tipo 06)."""
+        contacto = self.env.ref(
+            "ae360_fe.partner_consumidor_final_cr",
+            raise_if_not_found=False,
+        )
+        if contacto and contacto.exists():
+            return contacto
+        return self.search(
+            [
+                ("l10n_cr_cedula_tipo", "=", _TIPO_IDENTIFICACION_CONSUMIDOR_FINAL_CR),
+                ("name", "=ilike", "Consumidor final"),
+            ],
+            limit=1,
+        )
 
     def action_fe_rellenar_m2o_ubicacion_y_pais_cr(self):
         self.ensure_one()

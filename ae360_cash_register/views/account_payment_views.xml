@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_payment_form_ae360_custom" model="ir.ui.view">
+        <field name="name">account.payment.form.ae360.custom</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date']" position="after">
+                <field name="ae360_is_custom_payment" invisible="1"/>
+                <field name="ae360_custom_payment_type_id"
+                       readonly="1"
+                       invisible="not ae360_is_custom_payment"/>
+                <field name="ae360_payment_reference"
+                       readonly="1"
+                       invisible="not ae360_is_custom_payment"/>
+                <field name="ae360_cash_amount_received"
+                       readonly="1"
+                       invisible="not ae360_is_custom_payment or not ae360_cash_amount_received"/>
+                <field name="ae360_cash_change"
+                       readonly="1"
+                       invisible="not ae360_is_custom_payment or not ae360_cash_change"/>
+                <field name="ae360_cash_session_id"
+                       readonly="1"
+                       invisible="not ae360_is_custom_payment"/>
+                <field name="ae360_collected_by_id"
+                       readonly="1"
+                       invisible="not ae360_is_custom_payment"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

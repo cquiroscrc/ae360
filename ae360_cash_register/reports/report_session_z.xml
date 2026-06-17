@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_session_z" model="ir.actions.report">
+        <field name="name">Reporte Z de caja</field>
+        <field name="model">ae360.cash.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ae360_cash_register.report_session_z</field>
+        <field name="report_file">ae360_cash_register.report_session_z</field>
+        <field name="print_report_name">'Cierre_%s' % (object.name)</field>
+    </record>
+
+    <template id="report_session_z">
+        <t t-call="web.html_container">
+            <t t-foreach="report_data" t-as="row">
+                <t t-set="session" t-value="row['session']"/>
+                <div class="page">
+                    <h2>Reporte Z — Cierre de caja</h2>
+                    <table class="table table-sm">
+                        <tr>
+                            <td><strong>Compañía</strong></td>
+                            <td t-esc="session.company_id.name"/>
+                        </tr>
+                        <tr>
+                            <td><strong>Caja</strong></td>
+                            <td t-esc="session.register_id.name"/>
+                        </tr>
+                        <tr>
+                            <td><strong>Cajero</strong></td>
+                            <td t-esc="session.user_id.name"/>
+                        </tr>
+                        <tr>
+                            <td><strong>Sesión</strong></td>
+                            <td t-esc="session.name"/>
+                        </tr>
+                        <tr>
+                            <td><strong>Apertura</strong></td>
+                            <td t-esc="session.opened_at"/>
+                        </tr>
+                        <tr>
+                            <td><strong>Cierre</strong></td>
+                            <td t-esc="session.closed_at"/>
+                        </tr>
+                    </table>
+
+                    <h4>Resumen por medio de pago</h4>
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Medio</th>
+                                <th class="text-end">Cantidad</th>
+                                <th class="text-end">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="row['payment_summary']" t-as="line">
+                                <td t-esc="line['name']"/>
+                                <td class="text-end" t-esc="line['count']"/>
+                                <td class="text-end">
+                                    <span t-esc="line['amount']"
+                                          t-options="{'widget': 'monetary', 'display_currency': session.currency_id}"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h4>Efectivo</h4>
+                    <table class="table table-sm">
+                        <tr>
+                            <td>Apertura</td>
+                            <td class="text-end">
+                                <span t-field="session.cash_opening"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Teórico</td>
+                            <td class="text-end">
+                                <span t-field="session.cash_theoretical"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Contado</td>
+                            <td class="text-end">
+                                <span t-field="session.cash_counted"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Diferencia</strong></td>
+                            <td class="text-end">
+                                <span t-field="session.cash_difference"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <h4>Facturas cobradas</h4>
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Factura</th>
+                                <th>Cliente</th>
+                                <th>Vendedor</th>
+                                <th class="text-end">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="row['invoices']" t-as="inv_row">
+                                <td t-esc="inv_row['invoice'].name"/>
+                                <td t-esc="inv_row['invoice'].partner_id.name"/>
+                                <td t-esc="inv_row['invoice'].invoice_user_id.name or ''"/>
+                                <td class="text-end">
+                                    <span t-esc="inv_row['amount']"
+                                          t-options="{'widget': 'monetary', 'display_currency': session.currency_id}"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

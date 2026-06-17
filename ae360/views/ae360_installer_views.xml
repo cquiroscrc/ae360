@@ -79,6 +79,21 @@
 
                     <div class="row align-items-center mt8 mb8">
                         <div class="col-lg-5 d-flex align-items-center gap-2">
+                            <field name="install_cash_register" nolabel="1"/>
+                            <span>Cajas AE360</span>
+                        </div>
+                        <div class="col-lg-5 text-muted">
+                            Cobro mixto en facturas, sesiones de caja, roles y cierres con reporte Z.
+                        </div>
+                        <div class="col-lg-2 text-end" invisible="cash_register_state == 'to_install'">
+                            <field name="cash_register_state" readonly="1" nolabel="1" widget="badge"
+                                   decoration-success="cash_register_state == 'installed'"
+                                   decoration-danger="cash_register_state == 'missing'"/>
+                        </div>
+                    </div>
+
+                    <div class="row align-items-center mt8 mb8">
+                        <div class="col-lg-5 d-flex align-items-center gap-2">
                             <field name="install_fe" nolabel="1"/>
                             <span>Facturación Electrónica CR</span>
                         </div>
@@ -130,7 +145,6 @@
         <field name="context">{}</field>
     </record>
 
-    <!-- Otros componentes AE360 (imágenes, búsqueda, …); FE tiene su propio menú raíz -->
     <record id="menu_ae360_config_root" model="ir.ui.menu">
         <field name="name">Componentes AE360</field>
         <field name="parent_id" ref="base.menu_config"/>
